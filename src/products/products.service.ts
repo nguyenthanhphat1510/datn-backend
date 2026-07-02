@@ -19,6 +19,7 @@ import { EmbeddingService } from '../common/embedding/embedding.service';
 export interface ProductFilter {
   categoryId?: string;
   subcategoryId?: string;
+  manufacturer?: string; // _id của nhà sản xuất (thương hiệu)
   isActive?: boolean;
   search?: string;       // Tìm theo tên
   minPrice?: number;
@@ -231,8 +232,15 @@ export class ProductsService {
     filter: ProductFilter = {},
     pagination: PaginationOptions = {},
   ): Promise<{ data: Product[]; total: number; page: number; limit: number }> {
-    const { categoryId, subcategoryId, isActive, search, minPrice, maxPrice } =
-      filter;
+    const {
+      categoryId,
+      subcategoryId,
+      manufacturer,
+      isActive,
+      search,
+      minPrice,
+      maxPrice,
+    } = filter;
     const page = Math.max(1, pagination.page ?? 1);
     const limit = Math.min(100, Math.max(1, pagination.limit ?? 10));
     const skip = (page - 1) * limit;
@@ -246,6 +254,10 @@ export class ProductsService {
 
     if (subcategoryId) {
       where.subcategoryId = subcategoryId;
+    }
+
+    if (manufacturer) {
+      where.manufacturer = manufacturer;
     }
 
     if (isActive !== undefined) {

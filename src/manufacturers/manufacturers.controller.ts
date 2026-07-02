@@ -31,10 +31,21 @@ import { UserRole } from '../users/entities/user.entity';
 export class ManufacturersController {
   constructor(private readonly manufacturersService: ManufacturersService) {}
 
+  /**
+   * GET /manufacturers
+   * ?categoryId=<id> — chỉ lấy thương hiệu có sản phẩm active thuộc danh mục
+   * ?includeInactive=true — bao gồm cả thương hiệu đang ẩn
+   */
   @Public()
   @Get()
-  findAll(@Query('includeInactive') includeInactiveStr?: string) {
+  findAll(
+    @Query('categoryId') categoryId?: string,
+    @Query('includeInactive') includeInactiveStr?: string,
+  ) {
     const includeInactive = includeInactiveStr === 'true';
+    if (categoryId) {
+      return this.manufacturersService.findByCategory(categoryId, includeInactive);
+    }
     return this.manufacturersService.findAll(includeInactive);
   }
 

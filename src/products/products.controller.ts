@@ -67,6 +67,7 @@ export class ProductsController {
     @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
     @Query('categoryId') categoryId?: string,
     @Query('subcategoryId') subcategoryId?: string,
+    @Query('manufacturer') manufacturer?: string,
     @Query('search') search?: string,
     @Query('minPrice') minPrice?: string,
     @Query('maxPrice') maxPrice?: string,
@@ -81,6 +82,7 @@ export class ProductsController {
       {
         categoryId,
         subcategoryId,
+        manufacturer,
         isActive,
         search,
         minPrice: minPrice ? parseFloat(minPrice) : undefined,

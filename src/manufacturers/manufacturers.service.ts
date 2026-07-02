@@ -62,6 +62,34 @@ export class ManufacturersService {
     });
   }
 
+  /**
+   * Lấy các thương hiệu (nhà sản xuất) CÓ sản phẩm active thuộc một danh mục.
+   * Dùng cho bộ lọc trang danh mục (vd chỉ hiện brand có bán phân bón).
+   * Bước 1: distinct manufacturer id trong products active của category.
+   * Bước 2: trả về manufacturer active tương ứng, sắp theo tên.
+   */
+  async findByCategory(
+    categoryId: string,
+    includeInactive = false,
+  ): Promise<Manufacturer[]> {
+    const manuIds: string[] = await this.productsRepository.distinct(
+      'manufacturer',
+      { categoryId, isActive: true },
+    );
+    const validIds = manuIds.filter((id) => id && ObjectId.isValid(id));
+    if (validIds.length === 0) return [];
+
+    const where: Record<string, any> = {
+      _id: { $in: validIds.map((id) => new ObjectId(id)) },
+    };
+    if (!includeInactive) where.isActive = true;
+
+    return this.manufacturersRepository.find({
+      where,
+      order: { name: 'ASC' } as any,
+    });
+  }
+
   async findOne(id: string): Promise<Manufacturer> {
     if (!ObjectId.isValid(id)) {
       throw new BadRequestException('ID nhà sản xuất không hợp lệ');

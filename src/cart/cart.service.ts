@@ -5,7 +5,8 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { MongoRepository } from 'typeorm';
-import { Cart, CartItem } from './entities/cart.entity';
+import { Cart } from './entities/cart.entity';
+import { Product } from '../products/entities/product.entity';
 import { ProductsService } from '../products/products.service';
 
 // ─── Response interfaces ──────────────────────────────────────────────────────
@@ -64,10 +65,17 @@ export class CartService {
       return { items: [], total: 0, itemCount: 0 };
     }
 
-    // Promise.all → query song song, không query tuần tự
+    // Promise.all → query song song, không query tuần tự.
+    // Item trỏ tới sản phẩm đã bị xóa → trả null (KHÔNG throw) để không làm sập
+    // cả giỏ hàng; các item mồ côi sẽ được dọn khỏi giỏ bên dưới.
     const itemResponses = await Promise.all(
       cart.items.map(async (item) => {
-        const product = await this.productsService.findOne(item.productId);
+        let product: Product;
+        try {
+          product = await this.productsService.findOne(item.productId);
+        } catch {
+          return null; // sản phẩm không còn tồn tại → bỏ qua
+        }
 
         // Giá bán thực tế = giá khuyến mãi nếu có, ngược lại là giá gốc
         const unitPrice = product.salePrice ?? product.price;
@@ -83,12 +91,23 @@ export class CartService {
       }),
     );
 
-    const total = itemResponses.reduce((sum, item) => sum + item.subtotal, 0);
+    const validItems = itemResponses.filter(
+      (i): i is CartItemResponse => i !== null,
+    );
+
+    // Nếu có item mồ côi (sản phẩm đã xóa) → dọn khỏi giỏ để lần sau không lặp lại.
+    if (validItems.length !== cart.items.length) {
+      const validIds = new Set(validItems.map((i) => i.productId));
+      cart.items = cart.items.filter((it) => validIds.has(it.productId));
+      await this.cartRepository.save(cart);
+    }
+
+    const total = validItems.reduce((sum, item) => sum + item.subtotal, 0);
 
     return {
-      items: itemResponses,
+      items: validItems,
       total,
-      itemCount: itemResponses.length,
+      itemCount: validItems.length,
     };
   }
 

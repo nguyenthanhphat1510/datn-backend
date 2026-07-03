@@ -7,6 +7,7 @@ import {
   IsMongoId,
   IsNumber,
   IsEnum,
+  IsArray,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -47,6 +48,13 @@ export class CreateOrderDto {
   @Type(() => ShippingAddressDto)
   @IsOptional()
   shippingAddress?: ShippingAddressDto;
+
+  // Chọn lọc: chỉ đặt các sản phẩm này trong giỏ (theo productId). Bỏ trống =
+  // đặt toàn bộ giỏ (tương thích ngược). Các item không được chọn vẫn ở lại giỏ.
+  @IsArray()
+  @IsMongoId({ each: true, message: 'productIds chứa ID không hợp lệ' })
+  @IsOptional()
+  productIds?: string[];
 
   @IsString()
   @IsOptional()

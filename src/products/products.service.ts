@@ -438,6 +438,12 @@ export class ProductsService {
       );
     }
     await this.productsRepository.remove(product);
+    // Gỡ ID sản phẩm khỏi recommendedProductIds của mọi bệnh để không còn
+    // liên kết mồ côi (bệnh vẫn đếm "1 thuốc" dù sản phẩm đã bị xóa cứng).
+    await this.diseasesRepository.updateMany(
+      { recommendedProductIds: id },
+      { $pull: { recommendedProductIds: id } as any },
+    );
     return { message: 'Đã xóa sản phẩm thành công' };
   }
 

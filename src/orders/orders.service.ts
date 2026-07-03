@@ -90,10 +90,24 @@ export class OrdersService {
       throw new BadRequestException('Giỏ hàng đang trống, không thể đặt hàng');
     }
 
+    // ── BƯỚC 2b: Chọn lọc — chỉ đặt các sản phẩm được chỉ định ─────────────
+    // productIds rỗng/không gửi = đặt toàn bộ giỏ (tương thích ngược).
+    const selectedIds = dto.productIds;
+    const itemsToOrder =
+      selectedIds && selectedIds.length > 0
+        ? cart.items.filter((it) => selectedIds.includes(it.productId))
+        : cart.items;
+
+    if (itemsToOrder.length === 0) {
+      throw new BadRequestException(
+        'Không có sản phẩm hợp lệ nào được chọn để đặt hàng',
+      );
+    }
+
     // ── BƯỚC 3: Validate stock và build OrderItems ─────────────────────────
     const orderItems: OrderItem[] = [];
 
-    for (const cartItem of cart.items) {
+    for (const cartItem of itemsToOrder) {
       // Lấy thông tin product mới nhất (để check stock và lấy giá chính xác)
       const product = await this.productsService.findOne(cartItem.productId);
 
@@ -134,7 +148,6 @@ export class OrdersService {
     const subtotal = orderItems.reduce((sum, item) => sum + item.subtotal, 0);
     // Chốt phí ship server-side theo toạ độ — không tin số từ client.
     const { fee: shippingFee } = calcShippingFee(
-      subtotal,
       shippingAddress.lat,
       shippingAddress.lon,
     );
@@ -168,8 +181,16 @@ export class OrdersService {
       await this.ordersRepository.save(savedOrder);
     }
 
-    // ── BƯỚC 6: Xóa giỏ hàng sau khi đặt thành công ──────────────────────
-    await this.cartService.clearCart(userId);
+    // ── BƯỚC 6: Dọn giỏ sau khi đặt thành công ───────────────────────────
+    // Đặt chọn lọc → chỉ xóa các item đã đặt, giữ lại phần chưa chọn.
+    // Đặt cả giỏ → clear toàn bộ.
+    if (selectedIds && selectedIds.length > 0) {
+      for (const item of orderItems) {
+        await this.cartService.removeItem(userId, item.productId);
+      }
+    } else {
+      await this.cartService.clearCart(userId);
+    }
 
     return savedOrder;
   }

@@ -1,9 +1,13 @@
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
+import { ValidationPipe, INestApplication } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 
-async function bootstrap() {
+/**
+ * Tạo + cấu hình Nest app (dùng chung cho local `main` và serverless Vercel).
+ * KHÔNG gọi app.listen() ở đây để entry serverless tái dùng được.
+ */
+export async function createApp(): Promise<INestApplication> {
   const app = await NestFactory.create(AppModule);
 
   // Bật CORS
@@ -52,9 +56,23 @@ async function bootstrap() {
     },
   });
 
+  return app;
+}
+
+/**
+ * Entry point khi chạy local / Render (server liên tục).
+ * Trên Vercel serverless thì dùng api/index.ts thay vì hàm này.
+ */
+async function bootstrap() {
+  const app = await createApp();
   const port = process.env.PORT ?? 3000;
-  await app.listen(port);
+  // Bind 0.0.0.0 để nền tảng deploy truy cập được, không chỉ localhost.
+  await app.listen(port, '0.0.0.0');
   console.log(`🚀 Server đang chạy tại: http://localhost:${port}/api`);
   console.log(`📄 Swagger UI tại:     http://localhost:${port}/api/docs`);
 }
-bootstrap();
+
+// Chỉ tự chạy server khi KHÔNG ở môi trường serverless Vercel.
+if (!process.env.VERCEL) {
+  bootstrap();
+}

@@ -1,25 +1,28 @@
 /**
  * Entry point cho Vercel Serverless Functions.
- * Vercel build file này rồi gọi handler cho MỌI request (xem vercel.json).
+ * Vercel gọi handler này cho MỌI request (xem vercel.json).
  *
- * App Nest được khởi tạo 1 lần rồi cache lại (biến `cachedServer`) để các
- * request nóng (warm) tái dùng — tránh reconnect MongoDB mỗi request.
+ * NestJS bên trong dùng Express, mà Vercel hỗ trợ thẳng handler (req, res) kiểu
+ * Express — nên KHÔNG cần serverless-express adapter (adapter đó cố đoán "event
+ * source" kiểu AWS Lambda và crash trên Vercel). Ta chỉ lấy Express instance của
+ * Nest rồi trả thẳng cho Vercel.
+ *
+ * App Nest được khởi tạo 1 lần rồi cache (biến `cachedApp`) để request nóng tái
+ * dùng — tránh reconnect MongoDB mỗi request.
  */
-import serverlessExpress from '@codegenie/serverless-express';
 import { createApp } from '../src/main';
 
-let cachedServer: any;
+let cachedHandler: any;
 
-async function bootstrapServer() {
+async function bootstrap() {
   const app = await createApp();
-  await app.init(); // KHÔNG listen; serverless-express tự xử lý request
-  const expressApp = app.getHttpAdapter().getInstance();
-  return serverlessExpress({ app: expressApp });
+  await app.init(); // KHÔNG listen; Vercel tự nhận request
+  return app.getHttpAdapter().getInstance(); // Express instance (req, res) => void
 }
 
 export default async function handler(req: any, res: any) {
-  if (!cachedServer) {
-    cachedServer = await bootstrapServer();
+  if (!cachedHandler) {
+    cachedHandler = await bootstrap();
   }
-  return cachedServer(req, res);
+  return cachedHandler(req, res);
 }

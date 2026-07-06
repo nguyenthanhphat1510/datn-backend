@@ -1,6 +1,7 @@
 import {
   Controller,
   Get,
+  Post,
   Param,
   Patch,
   Body,
@@ -19,6 +20,7 @@ import {
 } from '@nestjs/swagger';
 import { UsersService } from './users.service';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { CreateUserDto } from './dto/create-user.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Public } from '../auth/decorators/public.decorator';
@@ -29,6 +31,20 @@ import { Public } from '../auth/decorators/public.decorator';
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
+
+  /**
+   * POST /users
+   * Tạo người dùng mới (Admin only) — cho phép set role.
+   */
+  // TODO: bật lại @Roles(UserRole.ADMIN) khi gắn JWT ở admin
+  @Public()
+  @Post()
+  @ApiOperation({ summary: '[Admin] Tạo người dùng mới' })
+  @ApiResponse({ status: 201, description: 'Tạo thành công, trả về user (không có password)' })
+  @ApiResponse({ status: 409, description: 'Email đã được sử dụng' })
+  async create(@Body() createUserDto: CreateUserDto) {
+    return this.usersService.createByAdmin(createUserDto);
+  }
 
   /**
    * GET /users

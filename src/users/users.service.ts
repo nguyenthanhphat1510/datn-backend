@@ -1,9 +1,15 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { MongoRepository } from 'typeorm';
 import { ObjectId } from 'mongodb';
-import { User } from './entities/user.entity';
+import * as bcrypt from 'bcryptjs';
+import { User, UserRole } from './entities/user.entity';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { CreateUserDto } from './dto/create-user.dto';
 
 @Injectable()
 export class UsersService {
@@ -15,6 +21,34 @@ export class UsersService {
   async create(createUserData: Partial<User>): Promise<User> {
     const user = this.usersRepository.create(createUserData);
     return this.usersRepository.save(user);
+  }
+
+  /**
+   * [Admin] Tạo user mới với email/mật khẩu/vai trò.
+   * Khác register: cho phép set role (user hoặc admin).
+   */
+  async createByAdmin(
+    dto: CreateUserDto,
+  ): Promise<{ message: string; user: Omit<User, 'password'> }> {
+    const email = dto.email.toLowerCase();
+
+    const existing = await this.findByEmail(email);
+    if (existing) {
+      throw new ConflictException('Email đã được sử dụng');
+    }
+
+    const hashedPassword = await bcrypt.hash(dto.password, 10);
+    const user = await this.create({
+      email,
+      password: hashedPassword,
+      fullName: dto.fullName,
+      role: dto.role ?? UserRole.USER,
+      isActive: true,
+    });
+
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { password: _pwd, ...rest } = user as any;
+    return { message: 'Tạo người dùng thành công', user: rest };
   }
 
   async findByEmail(email: string): Promise<User | null> {

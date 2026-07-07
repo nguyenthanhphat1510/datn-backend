@@ -6,7 +6,7 @@
  *   # hoặc: npm run seed:admin
  *
  * Cấu hình qua biến môi trường (có mặc định để chạy nhanh khi dev):
- *   ADMIN_EMAIL     (mặc định: admin@datn.local)
+ *   ADMIN_EMAIL     (mặc định: admin@gmail.com)
  *   ADMIN_PASSWORD  (mặc định: admin123)
  *   ADMIN_NAME      (mặc định: Quản trị viên)
  *
@@ -29,7 +29,7 @@ async function main() {
     process.exit(1);
   }
 
-  const email = (process.env.ADMIN_EMAIL ?? 'admin@datn.local').toLowerCase();
+  const email = (process.env.ADMIN_EMAIL ?? 'admin@gmail.com').toLowerCase();
   const password = process.env.ADMIN_PASSWORD ?? 'admin123';
   const fullName = process.env.ADMIN_NAME ?? 'Quản trị viên';
 

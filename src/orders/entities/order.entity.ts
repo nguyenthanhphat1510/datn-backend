@@ -90,6 +90,10 @@ export class Order {
   })
   paymentMethod: PaymentMethod; // COD mặc định
 
+  // Bản TÓM TẮT trạng thái thanh toán (denormalize) — đồng bộ từ transaction
+  // mới nhất khi cổng báo về, để list đơn hàng khỏi phải join `transactions`.
+  // Nguồn sự thật chi tiết (mã GD, lịch sử nhiều lần trả) nằm ở collection
+  // `transactions` (quan hệ 1 order — N transaction).
   @Column({
     type: 'enum',
     enum: PaymentStatus,
@@ -97,19 +101,7 @@ export class Order {
   })
   paymentStatus: PaymentStatus;
 
-  // Mã tham chiếu giao dịch do hệ thống sinh (gửi sang VNPay làm vnp_TxnRef)
-  @Column({ nullable: true })
-  paymentTxnRef?: string;
-
-  // Mã giao dịch do VNPay trả về (vnp_TransactionNo)
-  @Column({ nullable: true })
-  vnpayTransactionNo?: string;
-
-  // Mã giao dịch do MoMo trả về (transId)
-  @Column({ nullable: true })
-  momoTransId?: string;
-
-  // Thời điểm thanh toán thành công
+  // Thời điểm thanh toán thành công (đồng bộ từ transaction) — tiện hiển thị.
   @Column({ nullable: true })
   paidAt?: Date;
 

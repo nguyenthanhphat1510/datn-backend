@@ -13,10 +13,13 @@ import { VnpayService } from '../payments/vnpay.service';
 import { VnpayConfig } from '../payments/vnpay.config';
 import { MomoService } from '../payments/momo.service';
 import { MomoConfig } from '../payments/momo.config';
+import { TransactionsService } from '../payments/transactions.service';
+import { Transaction } from '../payments/entities/transaction.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Order]), // Đăng ký Order entity → tạo OrderRepository
+    // Đăng ký Order + Transaction entity → tạo repository tương ứng
+    TypeOrmModule.forFeature([Order, Transaction]),
     CartModule, // Để dùng CartService.getCart() và CartService.clearCart()
     ProductsModule, // Để dùng ProductsService.findOne() và updateStock()
     AddressesModule, // Để dùng AddressesService.findOneOwned() khi checkout từ sổ
@@ -29,6 +32,7 @@ import { MomoConfig } from '../payments/momo.config';
     VnpayConfig,
     MomoService,
     MomoConfig,
+    TransactionsService,
   ],
   exports: [OrdersService], // Export để module khác dùng nếu cần
 })

@@ -23,6 +23,11 @@ import { AddressesService } from '../addresses/addresses.service';
 import { calcShippingFee } from '../common/shipping';
 import { VnpayService } from '../payments/vnpay.service';
 import { MomoService } from '../payments/momo.service';
+import { TransactionsService } from '../payments/transactions.service';
+import {
+  TransactionProvider,
+  TransactionStatus,
+} from '../payments/entities/transaction.entity';
 
 @Injectable()
 export class OrdersService {
@@ -34,6 +39,7 @@ export class OrdersService {
     private addressesService: AddressesService,
     private vnpayService: VnpayService,
     private momoService: MomoService,
+    private transactionsService: TransactionsService,
   ) {}
 
   /**
@@ -170,16 +176,9 @@ export class OrdersService {
 
     const savedOrder = await this.ordersRepository.save(order);
 
-    // Với cổng thanh toán online (VNPay/MoMo): gán mã tham chiếu giao dịch
-    // (duy nhất) để map khi nhận return. Dùng timestamp (ms) — toàn số, duy
-    // nhất theo thời gian; hợp lệ cho cả vnp_TxnRef lẫn MoMo orderId/requestId.
-    if (
-      paymentMethod === PaymentMethod.VNPAY ||
-      paymentMethod === PaymentMethod.MOMO
-    ) {
-      savedOrder.paymentTxnRef = String(Date.now());
-      await this.ordersRepository.save(savedOrder);
-    }
+    // Lưu ý: KHÔNG tạo transaction ở đây. Với VNPay/MoMo, transaction (kèm mã
+    // tham chiếu) chỉ sinh khi khách thực sự bấm "thanh toán" (getVnpayUrl /
+    // getMomoUrl) — mỗi lần bấm là 1 transaction mới → giữ đủ lịch sử.
 
     // ── BƯỚC 6: Dọn giỏ sau khi đặt thành công ───────────────────────────
     // Đặt chọn lọc → chỉ xóa các item đã đặt, giữ lại phần chưa chọn.
@@ -239,6 +238,28 @@ export class OrdersService {
   }
 
   /**
+   * Xử lý khi 1 lần thanh toán online THẤT BẠI (bao gồm cả trường hợp khách
+   * để quá 15 phút — cổng tự đóng giao dịch và báo mã lỗi về Return URL).
+   *
+   * Vì kho đã bị trừ lúc đặt hàng, phải HOÀN KHO lại để không giữ chỗ ảo, và
+   * đánh dấu đơn CANCELLED + paymentStatus=FAILED. Idempotent: chỉ hoàn kho
+   * cho đơn chưa bị hủy trước đó (tránh cộng kho 2 lần nếu cổng gọi lặp).
+   */
+  private async failOrderAndRestock(order: Order): Promise<void> {
+    // Đơn đã hủy rồi → không hoàn kho lần nữa (chống double-restock)
+    if (order.status === OrderStatus.CANCELLED) return;
+
+    for (const item of order.items) {
+      // delta dương = cộng trả lại kho
+      await this.productsService.updateStock(item.productId, item.quantity);
+    }
+
+    order.status = OrderStatus.CANCELLED;
+    order.paymentStatus = PaymentStatus.FAILED;
+    await this.ordersRepository.save(order);
+  }
+
+  /**
    * Sinh URL thanh toán VNPay cho 1 đơn hàng.
    * Kiểm tra: đơn tồn tại, thuộc về user, là VNPAY và chưa thanh toán.
    */
@@ -265,9 +286,27 @@ export class OrdersService {
     if (order.paymentStatus === PaymentStatus.PAID) {
       throw new BadRequestException('Đơn hàng đã được thanh toán');
     }
+    // Đơn đã bị hủy (do lần thanh toán trước thất bại/hết hạn → đã hoàn kho).
+    // Không cho trả tiền tiếp vì hàng đã trả về kho; khách phải đặt đơn mới.
+    if (order.status === OrderStatus.CANCELLED) {
+      throw new BadRequestException(
+        'Đơn hàng đã bị hủy do thanh toán trước đó thất bại, vui lòng đặt lại',
+      );
+    }
+
+    // Mỗi lần bấm thanh toán = 1 transaction mới (giữ lịch sử các lần thử).
+    // txnRef dùng timestamp (ms): toàn số, duy nhất theo thời gian; hợp lệ cho
+    // cả vnp_TxnRef lẫn MoMo orderId.
+    const tx = await this.transactionsService.create({
+      orderId: order._id.toString(),
+      userId: order.userId,
+      provider: TransactionProvider.VNPAY,
+      amount: order.total,
+      txnRef: String(Date.now()),
+    });
 
     const paymentUrl = this.vnpayService.buildPaymentUrl({
-      txnRef: order.paymentTxnRef ?? order._id.toString(),
+      txnRef: tx.txnRef,
       amount: order.total,
       orderInfo: `Thanh toan don hang ${order._id.toString()}`,
       ipAddr,
@@ -294,9 +333,18 @@ export class OrdersService {
       };
     }
 
-    // Tìm đơn theo paymentTxnRef đã lưu khi tạo đơn
+    // Tìm transaction theo txnRef (nguồn sự thật), rồi lần ra đơn tương ứng.
+    const tx = await this.transactionsService.findByTxnRef(result.txnRef);
+    if (!tx) {
+      return {
+        success: false,
+        orderId: null,
+        message: 'Không tìm thấy giao dịch tương ứng',
+      };
+    }
+
     const order = await this.ordersRepository.findOne({
-      where: { paymentTxnRef: result.txnRef },
+      where: { _id: new ObjectId(tx.orderId) },
     });
     if (!order) {
       return {
@@ -308,22 +356,31 @@ export class OrdersService {
 
     const orderId = order._id.toString();
 
-    // Đã thanh toán rồi → idempotent, không ghi đè
-    if (order.paymentStatus === PaymentStatus.PAID) {
+    // Đã xử lý rồi → idempotent, không ghi đè
+    if (tx.status === TransactionStatus.SUCCESS) {
       return { success: true, orderId, message: 'Đơn hàng đã được thanh toán' };
     }
 
     if (result.responseCode === '00') {
+      await this.transactionsService.markSuccess(tx, {
+        providerTxnNo: result.transactionNo,
+        responseCode: result.responseCode,
+        raw: query,
+      });
+      // Đồng bộ bản tóm tắt trên order
       order.paymentStatus = PaymentStatus.PAID;
-      order.vnpayTransactionNo = result.transactionNo;
       order.paidAt = new Date();
       await this.ordersRepository.save(order);
       return { success: true, orderId, message: 'Thanh toán thành công' };
     }
 
-    // Thất bại / bị hủy
-    order.paymentStatus = PaymentStatus.FAILED;
-    await this.ordersRepository.save(order);
+    // Thất bại / hết hạn 15p / khách hủy — đánh dấu transaction failed, rồi
+    // hủy đơn + hoàn kho lại (kho đã bị trừ lúc đặt hàng).
+    await this.transactionsService.markFailed(tx, {
+      responseCode: result.responseCode,
+      raw: query,
+    });
+    await this.failOrderAndRestock(order);
     return {
       success: false,
       orderId,
@@ -358,9 +415,25 @@ export class OrdersService {
     if (order.paymentStatus === PaymentStatus.PAID) {
       throw new BadRequestException('Đơn hàng đã được thanh toán');
     }
+    // Đơn đã bị hủy (do lần thanh toán trước thất bại/hết hạn → đã hoàn kho).
+    // Không cho trả tiền tiếp vì hàng đã trả về kho; khách phải đặt đơn mới.
+    if (order.status === OrderStatus.CANCELLED) {
+      throw new BadRequestException(
+        'Đơn hàng đã bị hủy do thanh toán trước đó thất bại, vui lòng đặt lại',
+      );
+    }
+
+    // Mỗi lần bấm thanh toán = 1 transaction mới (giữ lịch sử các lần thử).
+    const tx = await this.transactionsService.create({
+      orderId: order._id.toString(),
+      userId: order.userId,
+      provider: TransactionProvider.MOMO,
+      amount: order.total,
+      txnRef: String(Date.now()),
+    });
 
     const paymentUrl = await this.momoService.createPayment({
-      orderId: order.paymentTxnRef ?? order._id.toString(),
+      orderId: tx.txnRef, // MoMo dùng làm orderId, ta map ngược qua txnRef
       amount: order.total,
       orderInfo: `Thanh toan don hang ${order._id.toString()}`,
     });
@@ -381,9 +454,18 @@ export class OrdersService {
       return { success: false, orderId: null, message: 'Chữ ký không hợp lệ' };
     }
 
-    // MoMo orderId chính là paymentTxnRef đã lưu khi tạo đơn
+    // MoMo orderId chính là txnRef của transaction ta đã tạo khi bấm thanh toán
+    const tx = await this.transactionsService.findByTxnRef(result.orderId);
+    if (!tx) {
+      return {
+        success: false,
+        orderId: null,
+        message: 'Không tìm thấy giao dịch tương ứng',
+      };
+    }
+
     const order = await this.ordersRepository.findOne({
-      where: { paymentTxnRef: result.orderId },
+      where: { _id: new ObjectId(tx.orderId) },
     });
     if (!order) {
       return {
@@ -395,21 +477,30 @@ export class OrdersService {
 
     const orderId = order._id.toString();
 
-    if (order.paymentStatus === PaymentStatus.PAID) {
+    if (tx.status === TransactionStatus.SUCCESS) {
       return { success: true, orderId, message: 'Đơn hàng đã được thanh toán' };
     }
 
     // MoMo: resultCode '0' = thành công (query trả về dạng chuỗi)
     if (result.resultCode === '0') {
+      await this.transactionsService.markSuccess(tx, {
+        providerTxnNo: result.transId,
+        responseCode: result.resultCode,
+        raw: query,
+      });
       order.paymentStatus = PaymentStatus.PAID;
-      order.momoTransId = result.transId;
       order.paidAt = new Date();
       await this.ordersRepository.save(order);
       return { success: true, orderId, message: 'Thanh toán thành công' };
     }
 
-    order.paymentStatus = PaymentStatus.FAILED;
-    await this.ordersRepository.save(order);
+    // Thất bại / hết hạn / khách hủy — đánh dấu transaction failed, rồi hủy
+    // đơn + hoàn kho lại (kho đã bị trừ lúc đặt hàng).
+    await this.transactionsService.markFailed(tx, {
+      responseCode: result.resultCode,
+      raw: query,
+    });
+    await this.failOrderAndRestock(order);
     return {
       success: false,
       orderId,

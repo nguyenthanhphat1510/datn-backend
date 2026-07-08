@@ -325,6 +325,7 @@ export interface Diagnosis {
   disease: string; // tên bệnh
   confidence: number; // 0..100 (đã ánh xạ từ cosine score sang % trực quan)
   level: DiagnosisLevel;
+  image: string | null; // URL ảnh minh họa bệnh (từ Disease.images, Cloudinary); null nếu chưa có
 }
 
 export interface ChatResult {
@@ -385,17 +386,13 @@ export class ChatbotService {
       .reverse()
       .find((m) => m.role === 'user')?.content;
 
-    // Câu dùng cho khâu truy hồi (vector search). Mặc định là tin cuối, nhưng nếu
-    // hội thoại có ngữ cảnh trước đó thì viết lại thành câu ĐỘC LẬP (gộp ngữ cảnh)
-    // để embedding không bị mù ngữ cảnh với câu nối tiếp ("loại nào tốt hơn?").
-    const retrievalText = await this.buildRetrievalText(messages, lastUser);
-
     // Lớp 1: luật từ khóa — câu rõ ràng được gán intent ngay, không tốn request Gemini.
     const ruleIntent = lastUser ? this.ruleClassify(lastUser) : null;
     if (ruleIntent) {
       const branch = await this.runIntentBranch(
         ruleIntent,
-        retrievalText,
+        lastUser,
+        messages,
         comparedProductIds,
       );
       return {
@@ -418,7 +415,8 @@ export class ChatbotService {
 
     const branch = await this.runIntentBranch(
       intent,
-      retrievalText,
+      lastUser,
+      messages,
       comparedProductIds,
     );
     return {
@@ -467,7 +465,7 @@ export class ChatbotService {
     // Thẻ chẩn đoán dùng confidence THẬT của model (0..1) → %, khác buildDiagnosis
     // (map từ cosine score của vector search ở nhánh text).
     const diagnosis = this.buildDiagnosisFromConfidence(
-      disease.name,
+      disease,
       top.confidence,
     );
 
@@ -501,7 +499,7 @@ export class ChatbotService {
    * dùng trực tiếp → %, và phân mức theo các mốc 0.8 / 0.6.
    */
   private buildDiagnosisFromConfidence(
-    disease: string,
+    disease: Disease,
     confidence: number,
   ): Diagnosis {
     const pct = Math.round(Math.min(1, Math.max(0, confidence)) * 100);
@@ -511,7 +509,12 @@ export class ChatbotService {
     else if (confidence >= 0.6) level = 'trung_binh';
     else level = 'thap';
 
-    return { disease, confidence: pct, level };
+    return {
+      disease: disease.name,
+      confidence: pct,
+      level,
+      image: disease.images?.[0]?.url ?? null,
+    };
   }
 
   /**
@@ -573,7 +576,8 @@ export class ChatbotService {
    */
   private async runIntentBranch(
     intent: Intent,
-    retrievalText: string | undefined,
+    lastUser: string | undefined,
+    messages: ChatMessageDto[],
     comparedProductIds?: string[],
   ): Promise<{
     reply?: string;
@@ -586,14 +590,17 @@ export class ChatbotService {
       return { reply: this.khacReply() };
     }
     // Nhánh so_sanh: ưu tiên SP do FE gửi kèm (comparedProductIds); nếu rỗng thì
-    // fallback tìm theo câu hỏi. Xử lý trước check retrievalText vì dựa vào ids.
+    // fallback tìm theo câu hỏi. Đây là nhánh DUY NHẤT hay có câu nối tiếp mất ngữ
+    // cảnh ("loại nào tốt hơn?") → viết lại thành câu độc lập cho khâu fallback
+    // vector search. Các nhánh khác dùng thẳng câu gốc, khỏi tốn request Gemini.
     if (intent === 'so_sanh') {
+      const retrievalText = await this.buildRetrievalText(messages, lastUser);
       const res = await this.handleSoSanh(retrievalText, comparedProductIds);
       return { reply: res.reply, products: res.products };
     }
-    if (!retrievalText) return {};
+    if (!lastUser) return {};
     if (intent === 'trieu_chung') {
-      const diag = await this.handleTrieuChung(retrievalText);
+      const diag = await this.handleTrieuChung(lastUser);
       return {
         reply: diag.reply,
         products: diag.products,
@@ -601,11 +608,11 @@ export class ChatbotService {
       };
     }
     if (intent === 'san_pham') {
-      const res = await this.handleSanPham(retrievalText);
+      const res = await this.handleSanPham(lastUser);
       return { reply: res.reply, products: res.products };
     }
     if (intent === 'ky_thuat') {
-      const res = await this.handleKyThuat(retrievalText);
+      const res = await this.handleKyThuat(lastUser);
       return { reply: res.reply, sources: res.sources };
     }
     return {};
@@ -756,8 +763,8 @@ export class ChatbotService {
       };
     }
 
-    // Ánh xạ điểm cosine sang thẻ chẩn đoán (tên bệnh + % + mức độ) cho FE.
-    const diagnosis = this.buildDiagnosis(match.disease.name, match.score);
+    // Ánh xạ điểm cosine sang thẻ chẩn đoán (tên bệnh + % + mức độ + ảnh) cho FE.
+    const diagnosis = this.buildDiagnosis(match.disease, match.score);
 
     // B2: lấy danh sách thuốc gợi ý (đang còn active) theo recommendedProductIds.
     const products = await this.loadRecommendedProducts(
@@ -793,7 +800,7 @@ export class ChatbotService {
    * - confidence: % trực quan (map [0.82..0.95] → [60..99]).
    * - level: nhãn mức độ để FE đổi màu (cao / trung bình / thấp).
    */
-  private buildDiagnosis(disease: string, score: number): Diagnosis {
+  private buildDiagnosis(disease: Disease, score: number): Diagnosis {
     const ratio = (score - SCORE_CONF_MIN) / (SCORE_CONF_MAX - SCORE_CONF_MIN);
     const clamped = Math.min(1, Math.max(0, ratio));
     const confidence = Math.round(60 + clamped * 39); // 60..99
@@ -803,7 +810,12 @@ export class ChatbotService {
     else if (score >= 0.84) level = 'trung_binh';
     else level = 'thap';
 
-    return { disease, confidence, level };
+    return {
+      disease: disease.name,
+      confidence,
+      level,
+      image: disease.images?.[0]?.url ?? null,
+    };
   }
 
   /**

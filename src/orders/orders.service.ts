@@ -222,7 +222,13 @@ export class OrdersService {
     return { data, total, page, limit };
   }
 
-  /** [Admin] Cập nhật trạng thái 1 đơn hàng. */
+  /** [Admin] Cập nhật trạng thái 1 đơn hàng.
+   *
+   * Chỉ cho phép CHUYỂN TỚI theo luồng, không được lùi:
+   *   pending → confirmed → shipping → delivered   (tiến đúng 1 bước liền kề)
+   *   pending / confirmed / shipping → cancelled    (hủy khi chưa giao xong)
+   * delivered và cancelled là trạng thái kết thúc — không đổi được nữa.
+   */
   async updateStatus(orderId: string, status: OrderStatus): Promise<Order> {
     if (!ObjectId.isValid(orderId)) {
       throw new BadRequestException('ID đơn hàng không hợp lệ');
@@ -233,19 +239,60 @@ export class OrdersService {
     if (!order) {
       throw new NotFoundException(`Không tìm thấy đơn hàng với ID: ${orderId}`);
     }
+
+    this.assertValidTransition(order.status, status);
+
+    // Admin hủy đơn → hoàn kho (kho đã trừ lúc đặt hàng). cancelAndRestock tự
+    // idempotent: đơn đã CANCELLED sẽ không hoàn kho lần nữa, và đơn đã PAID giữ
+    // nguyên paymentStatus=paid.
+    if (status === OrderStatus.CANCELLED) {
+      await this.cancelAndRestock(order);
+      return order;
+    }
+
     order.status = status;
     return this.ordersRepository.save(order);
   }
 
   /**
-   * Xử lý khi 1 lần thanh toán online THẤT BẠI (bao gồm cả trường hợp khách
-   * để quá 15 phút — cổng tự đóng giao dịch và báo mã lỗi về Return URL).
-   *
-   * Vì kho đã bị trừ lúc đặt hàng, phải HOÀN KHO lại để không giữ chỗ ảo, và
-   * đánh dấu đơn CANCELLED + paymentStatus=FAILED. Idempotent: chỉ hoàn kho
-   * cho đơn chưa bị hủy trước đó (tránh cộng kho 2 lần nếu cổng gọi lặp).
+   * Kiểm tra 1 lần chuyển trạng thái có hợp lệ không (chỉ tiến, không lùi).
+   * Ném BadRequestException nếu không hợp lệ.
    */
-  private async failOrderAndRestock(order: Order): Promise<void> {
+  private assertValidTransition(from: OrderStatus, to: OrderStatus): void {
+    // Với mỗi trạng thái hiện tại → danh sách trạng thái được phép chuyển tới.
+    // delivered & cancelled không có trong map → là điểm cuối, không đổi được.
+    const allowed: Record<OrderStatus, OrderStatus[]> = {
+      [OrderStatus.PENDING]: [OrderStatus.CONFIRMED, OrderStatus.CANCELLED],
+      [OrderStatus.CONFIRMED]: [OrderStatus.SHIPPING, OrderStatus.CANCELLED],
+      [OrderStatus.SHIPPING]: [OrderStatus.DELIVERED, OrderStatus.CANCELLED],
+      [OrderStatus.DELIVERED]: [],
+      [OrderStatus.CANCELLED]: [],
+    };
+
+    if (from === to) {
+      throw new BadRequestException(`Đơn hàng đã ở trạng thái "${to}"`);
+    }
+    if (!allowed[from].includes(to)) {
+      throw new BadRequestException(
+        `Không thể chuyển trạng thái đơn từ "${from}" sang "${to}"`,
+      );
+    }
+  }
+
+  /**
+   * Hủy đơn + HOÀN KHO — dùng chung cho cả thanh toán online thất bại lẫn admin
+   * hủy đơn (COD/online). Vì kho đã bị trừ lúc đặt hàng, phải cộng trả lại để
+   * không giữ chỗ ảo, rồi đánh dấu đơn CANCELLED.
+   *
+   * Idempotent: đơn đã CANCELLED thì thoát ngay, KHÔNG hoàn kho lần nữa (tránh
+   * cộng kho 2 lần khi cổng gọi lặp hoặc admin hủy lại đơn online đã fail).
+   *
+   * paymentStatus:
+   * - Đơn ĐÃ PAID (thanh toán online thành công): GIỮ NGUYÊN paid — khách đã trả
+   *   tiền thật, không được đè thành failed. Chỉ đổi status.
+   * - Đơn CHƯA paid (COD unpaid / online fail): đánh dấu FAILED.
+   */
+  private async cancelAndRestock(order: Order): Promise<void> {
     // Đơn đã hủy rồi → không hoàn kho lần nữa (chống double-restock)
     if (order.status === OrderStatus.CANCELLED) return;
 
@@ -255,7 +302,10 @@ export class OrdersService {
     }
 
     order.status = OrderStatus.CANCELLED;
-    order.paymentStatus = PaymentStatus.FAILED;
+    // Đơn đã trả tiền thật → giữ paid; ngược lại đánh dấu failed.
+    if (order.paymentStatus !== PaymentStatus.PAID) {
+      order.paymentStatus = PaymentStatus.FAILED;
+    }
     await this.ordersRepository.save(order);
   }
 
@@ -380,7 +430,7 @@ export class OrdersService {
       responseCode: result.responseCode,
       raw: query,
     });
-    await this.failOrderAndRestock(order);
+    await this.cancelAndRestock(order);
     return {
       success: false,
       orderId,
@@ -500,7 +550,7 @@ export class OrdersService {
       responseCode: result.resultCode,
       raw: query,
     });
-    await this.failOrderAndRestock(order);
+    await this.cancelAndRestock(order);
     return {
       success: false,
       orderId,

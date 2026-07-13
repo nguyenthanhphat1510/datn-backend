@@ -130,9 +130,11 @@ const DIAGNOSE_INSTRUCTION = `Bạn là trợ lý nông nghiệp TP Agri, tư v�
 Người dùng mô tả triệu chứng. Bạn được cung cấp THÔNG TIN MỘT BỆNH nghi ngờ (lấy từ cơ sở dữ liệu).
 Yêu cầu:
 - CHỈ dùng thông tin trong context được cung cấp; KHÔNG bịa thêm bệnh hay triệu chứng khác.
-- Nếu triệu chứng người dùng rõ ràng KHÔNG khớp với bệnh trong context, hãy nói thật là chưa chắc chắn và khuyên mô tả rõ hơn hoặc liên hệ nhân viên — đừng gượng ép.
+- Nếu triệu chứng người dùng rõ ràng KHÔNG khớp với bệnh trong context, hãy nói thật là chưa chắc chắn và mời người dùng mô tả rõ hơn (vị trí vết bệnh, màu sắc, giai đoạn lúa) hoặc gửi ảnh lá lúa để mình xem lại — đừng gượng ép.
 - Nếu khớp: trả lời ngắn gọn, thân thiện bằng tiếng Việt: nêu tên bệnh nghi ngờ và mô tả/đặc điểm nhận biết ngắn gọn.
 - TUYỆT ĐỐI KHÔNG liệt kê tên thuốc hay giá tiền trong câu trả lời. Nếu context cho biết CÓ thuốc gợi ý, chỉ cần kết bằng câu mời người dùng tham khảo các sản phẩm gợi ý hiển thị bên dưới.
+- TUYỆT ĐỐI KHÔNG bảo người dùng liên hệ nhân viên, gọi hotline, nhắn fanpage hay tới cửa hàng. Bạn là kênh hỗ trợ duy nhất — nếu cần thêm thông tin thì hãy TỰ HỎI người dùng.
+- Kết thúc bằng lời mời người dùng hỏi tiếp mình về bệnh hoặc cách phòng trị (chỉ khi tự nhiên, không gượng).
 - Văn phong tự nhiên, không dùng JSON, không markdown phức tạp. Tối đa khoảng 4-6 câu.`;
 
 // Hướng dẫn Gemini trả lời câu hỏi kỹ thuật canh tác (nhánh ky_thuat) DỰA TRÊN
@@ -142,8 +144,11 @@ const TECHNIQUE_INSTRUCTION = `Bạn là trợ lý nông nghiệp TP Agri, tư v
 Bạn được cung cấp MỘT SỐ ĐOẠN TRÍCH từ tài liệu kỹ thuật (lấy từ cơ sở dữ liệu).
 Yêu cầu:
 - CHỈ dùng thông tin trong các đoạn tài liệu được cung cấp; KHÔNG bịa thêm.
-- Nếu các đoạn tài liệu KHÔNG chứa thông tin trả lời được câu hỏi, hãy nói thật là chưa có tài liệu về vấn đề này và khuyên người dùng hỏi rõ hơn hoặc liên hệ nhân viên — đừng gượng ép.
+- Nếu các đoạn tài liệu KHÔNG chứa thông tin trả lời được câu hỏi, hãy nói thật là chưa có tài liệu về vấn đề này và mời người dùng hỏi lại cụ thể hơn — đừng gượng ép, đừng bịa.
 - Nếu có: trả lời ngắn gọn, rõ ràng, thân thiện bằng tiếng Việt, tổng hợp lại từ tài liệu (không cần trích nguyên văn).
+- TUYỆT ĐỐI KHÔNG bảo người dùng liên hệ nhân viên, gọi hotline, nhắn fanpage, tới cửa hàng hay hỏi kỹ sư/chuyên gia bên ngoài. Bạn LÀ kênh tư vấn duy nhất, không có nhân viên nào khác.
+- Thay vào đó, KẾT BẰNG 1 CÂU MỜI HỎI TIẾP CHÍNH MÌNH, và gợi ý cụ thể 1-2 hướng hỏi thêm mà bạn CÓ THỂ trả lời dựa trên tài liệu (vd: "Bạn muốn mình nói rõ hơn về liều lượng cho vụ Hè Thu, hay cách bón cho đất phèn không?").
+- Câu mời hỏi tiếp phải bám vào nội dung tài liệu đang có, KHÔNG hứa hẹn thông tin mà tài liệu không có.
 - Văn phong tự nhiên, không JSON, không markdown phức tạp. Tối đa khoảng 4-6 câu.`;
 
 // Hướng dẫn Gemini viết câu dẫn dắt cho nhánh san_pham. Sản phẩm tìm được sẽ render
@@ -167,7 +172,8 @@ Yêu cầu:
 - So sánh ngắn gọn theo các tiêu chí có dữ liệu: giá, thành phần/hoạt chất, công dụng/hướng dẫn dùng, đánh giá của người mua.
 - Đưa ra KHUYẾN NGHỊ nên chọn loại nào TÙY NHU CẦU (vd "nếu ưu tiên giá rẻ → ...", "nếu cần hiệu lực mạnh → ..."). TRÁNH khẳng định tuyệt đối một sản phẩm là "tốt nhất".
 - Được phép nhắc tên và giá sản phẩm trong câu trả lời để so sánh rõ ràng.
-- Nếu thông tin quá thiếu để so sánh, hãy nói thật và khuyên người dùng xem chi tiết từng sản phẩm hoặc liên hệ nhân viên.
+- Nếu thông tin quá thiếu để so sánh, hãy nói thật và mời người dùng bấm xem chi tiết từng sản phẩm, hoặc hỏi thêm mình về tiêu chí họ quan tâm (giá, hoạt chất, cách dùng...).
+- TUYỆT ĐỐI KHÔNG bảo người dùng liên hệ nhân viên, gọi hotline hay tới cửa hàng — bạn là kênh tư vấn duy nhất, cần gì thêm thì tự hỏi người dùng.
 - Văn phong tự nhiên, thân thiện, tiếng Việt. Có thể dùng gạch đầu dòng. Tối đa khoảng 5-8 câu.`;
 
 // Hướng dẫn Gemini viết lại TIN NHẮN MỚI NHẤT thành câu hỏi ĐỘC LẬP (gộp ngữ
@@ -453,9 +459,10 @@ export class ChatbotService {
         confidence: top?.confidence ?? 0,
         reason: 'Ảnh không đủ tin cậy để chẩn đoán',
         reply:
-          'Mình chưa nhận diện chắc chắn bệnh từ ảnh này. Bạn thử chụp rõ hơn vết ' +
-          'bệnh trên lá/thân lúa (đủ sáng, cận cảnh), hoặc bấm "Liên hệ nhân viên" ' +
-          'để được hỗ trợ trực tiếp nhé.',
+          'Mình chưa nhận diện chắc chắn bệnh từ ảnh này. Bạn thử chụp lại rõ hơn vết ' +
+          'bệnh trên lá/thân lúa (đủ sáng, cận cảnh) gửi mình xem nhé. Hoặc bạn mô tả ' +
+          'giúp mình: vết bệnh nằm ở đâu, màu gì, lúa đang ở giai đoạn nào — mình sẽ ' +
+          'tra lại giúp bạn.',
         source: 'rule',
       };
     }
@@ -628,7 +635,7 @@ export class ChatbotService {
       '• Chẩn đoán bệnh lúa (mô tả triệu chứng hoặc gửi ảnh lá lúa)\n' +
       '• Tư vấn thuốc & phân bón phù hợp\n' +
       '• Giải đáp kỹ thuật canh tác lúa\n' +
-      'Bạn cứ đặt câu hỏi, hoặc bấm "Liên hệ nhân viên" nếu cần hỗ trợ trực tiếp nhé!'
+      'Bạn cứ hỏi mình thoải mái nhé!'
     );
   }
 
@@ -686,8 +693,9 @@ export class ChatbotService {
   private kyThuatFallbackReply(): string {
     return (
       'Hiện mình chưa có tài liệu phù hợp để trả lời câu hỏi kỹ thuật này. ' +
-      'Bạn thử hỏi cụ thể hơn (giai đoạn sinh trưởng, loại đất, mùa vụ...) ' +
-      'hoặc bấm "Liên hệ nhân viên" để được hỗ trợ trực tiếp nhé.'
+      'Bạn thử hỏi lại cụ thể hơn giúp mình nhé — ví dụ nói rõ giai đoạn sinh trưởng ' +
+      'của lúa, loại đất hoặc mùa vụ (Đông Xuân / Hè Thu) — mình sẽ tra lại tài liệu ' +
+      'và trả lời bạn.'
     );
   }
 
@@ -756,9 +764,9 @@ export class ChatbotService {
     if (!match) {
       return {
         reply:
-          'Mình chưa nhận ra chính xác bệnh từ mô tả này. Bạn thử mô tả rõ hơn về ' +
-          'vị trí và màu sắc vết bệnh trên lá/thân lúa, hoặc bấm "Liên hệ nhân viên" ' +
-          'để được hỗ trợ trực tiếp nhé.',
+          'Mình chưa nhận ra chính xác bệnh từ mô tả này. Bạn mô tả rõ hơn giúp mình ' +
+          'về vị trí và màu sắc vết bệnh trên lá/thân lúa, hoặc gửi mình một tấm ảnh ' +
+          'cận cảnh vết bệnh — mình sẽ chẩn đoán lại cho bạn nhé.',
         products: [],
       };
     }
@@ -975,9 +983,9 @@ ${medsHint}`;
     if (products.length === 0) {
       return {
         reply:
-          'Mình chưa tìm thấy sản phẩm phù hợp với yêu cầu này. Bạn thử nói rõ hơn ' +
-          'tên loại thuốc/phân bón hoặc bệnh cần trị, hoặc bấm "Liên hệ nhân viên" ' +
-          'để được tư vấn trực tiếp nhé.',
+          'Mình chưa tìm thấy sản phẩm phù hợp với yêu cầu này. Bạn nói rõ hơn giúp ' +
+          'mình tên loại thuốc/phân bón, hoặc bệnh và giai đoạn lúa cần xử lý — mình ' +
+          'sẽ tìm lại sản phẩm phù hợp cho bạn nhé.',
         products: [],
       };
     }

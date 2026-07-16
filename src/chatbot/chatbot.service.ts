@@ -43,12 +43,6 @@ const PRODUCT_LIMIT = 4;
 // mô tả triệu chứng đúng đạt ~0.88+. Chọn 0.82 để tách hai vùng này.
 const VECTOR_MIN_SCORE = 0.82;
 
-// Vùng cosine "trên ngưỡng đến gần như chắc chắn" để ánh xạ ra % trực quan.
-// gemini-embedding-001 dồn điểm trong khoảng hẹp nên map [0.82..0.95] → [60..99]%
-// để con số phản ánh đúng mức tin cậy thay vì luôn ~85-92%.
-const SCORE_CONF_MIN = 0.82;
-const SCORE_CONF_MAX = 0.95;
-
 // Ngưỡng cosine SÀN cho nhánh ky_thuat (tìm đoạn tài liệu kỹ thuật). Chunk tài
 // liệu dài thường khớp thấp hơn câu triệu chứng ngắn → đặt thấp hơn (0.7) để
 // không bỏ sót. Tinh chỉnh sau khi đo score thực tế (xem log vector search).
@@ -805,18 +799,14 @@ export class ChatbotService {
 
   /**
    * Ánh xạ điểm cosine của vector search sang thẻ chẩn đoán cho FE:
-   * - confidence: % trực quan (map [0.82..0.95] → [60..99]).
-   * - level: nhãn mức độ để FE đổi màu (cao / trung bình / thấp).
+   * - confidence: dùng thẳng điểm cosine → % (không co giãn).
+   * - level: luôn 'cao'. Ngưỡng VECTOR_MIN_SCORE đã lọc bỏ các ca không khớp
+   *   (câu lạc đề chỉ đạt cosine nền ~0.77), nên mọi bệnh lọt qua đều coi là
+   *   khớp — không chia nhỏ mức độ trong dải hẹp 0.82..0.95 nữa.
    */
   private buildDiagnosis(disease: Disease, score: number): Diagnosis {
-    const ratio = (score - SCORE_CONF_MIN) / (SCORE_CONF_MAX - SCORE_CONF_MIN);
-    const clamped = Math.min(1, Math.max(0, ratio));
-    const confidence = Math.round(60 + clamped * 39); // 60..99
-
-    let level: DiagnosisLevel;
-    if (score >= 0.88) level = 'cao';
-    else if (score >= 0.84) level = 'trung_binh';
-    else level = 'thap';
+    const confidence = Math.round(Math.min(1, Math.max(0, score)) * 100);
+    const level: DiagnosisLevel = 'cao';
 
     return {
       disease: disease.name,

@@ -63,18 +63,20 @@ export class DiseasesService {
   }
 
   /**
-   * Gộp các trường text thành một đoạn để sinh embedding. Đưa name + symptoms +
-   * description vào cùng để vector phản ánh đầy đủ "ngữ nghĩa" của bệnh.
+   * Sinh text để embedding — CHỈ dùng trường `symptoms` (bỏ name + description).
+   * Câu hỏi người dùng ở nhánh trieu_chung là MÔ TẢ TRIỆU CHỨNG, nên vector document
+   * cũng chỉ nên mang tín hiệu triệu chứng. name/description (tên nấm, điều kiện
+   * phát sinh...) làm loãng vector, kéo mọi bệnh về dải cosine hẹp khiến top-1/top-2
+   * dính sát nhau — đo thực tế cho thấy chỉ symptoms giúp gap top1-top2 của mô tả
+   * ĐẶC TRƯNG tách rõ khỏi mô tả MƠ HỒ (xem scripts/measure-symptom-only-embedding.ts).
+   * name/description vẫn nhận trong signature để nơi gọi khỏi đổi, nhưng không dùng.
    */
   private buildEmbeddingText(d: {
     name?: string;
     symptoms?: string[];
     description?: string;
   }): string {
-    return [d.name, (d.symptoms ?? []).join('. '), d.description]
-      .filter(Boolean)
-      .join('. ')
-      .trim();
+    return (d.symptoms ?? []).join('. ').trim();
   }
 
   /**

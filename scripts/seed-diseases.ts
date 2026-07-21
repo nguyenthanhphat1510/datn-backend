@@ -155,7 +155,13 @@ async function main() {
     let updated = 0;
     for (const d of SEED) {
       const slug = slugify(d.name);
-      const text = [d.name, d.symptoms.join('. '), d.description].join('. ');
+      // Embedding CHỈ từ triệu chứng (bỏ name + description). Câu hỏi người dùng ở
+      // nhánh trieu_chung là MÔ TẢ TRIỆU CHỨNG, nên vector document cũng chỉ nên
+      // mang tín hiệu triệu chứng — name/description (tên nấm, điều kiện phát sinh)
+      // làm loãng vector, kéo mọi bệnh về dải cosine hẹp khiến top-1/top-2 dính sát
+      // nhau. Đo thực tế: chỉ symptoms giúp gap top1-top2 của mô tả ĐẶC TRƯNG tách
+      // rõ khỏi mô tả MƠ HỒ (xem scripts/measure-symptom-only-embedding.ts).
+      const text = d.symptoms.join('. ');
 
       process.stdout.write(`⏳ Embedding "${d.name}"... `);
       const embedding = await embed(text);

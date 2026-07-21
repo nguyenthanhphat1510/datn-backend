@@ -16,7 +16,10 @@ import {
   EMBEDDING_DIM,
 } from '../common/embedding/embedding.service';
 import { TechniquesService } from '../techniques/techniques.service';
-import { DiseasePredictionService } from '../diseases/disease-prediction.service';
+import {
+  DiseasePredictionService,
+  EnrichedPrediction,
+} from '../diseases/disease-prediction.service';
 
 // Tên Vector Search Index tạo trên Atlas cho collection diseases (xem hướng dẫn).
 const DISEASE_VECTOR_INDEX = 'disease_vector_index';
@@ -43,6 +46,21 @@ const PRODUCT_LIMIT = 4;
 // mô tả triệu chứng đúng đạt ~0.88+. Chọn 0.82 để tách hai vùng này.
 const VECTOR_MIN_SCORE = 0.82;
 
+// Khoảng cách cosine tối thiểu giữa bệnh top-1 và top-2. Gap NHỎ nghĩa là nhiều
+// bệnh khớp SÁT nhau → mô tả chưa đủ đặc trưng để chốt 1 bệnh (vd "lá lúa bị đốm
+// nâu" dính cả Đốm nâu lẫn Đạo ôn) → hỏi lại thay vì chẩn đoán bừa top-1. Đo thực
+// tế trên Atlas (chỉ symptoms): câu mô tả nghèo/mơ hồ và phần lớn bệnh NGOÀI DB có
+// gap <= ~0.011, câu đặc trưng đúng bệnh có gap >= ~0.020 → chọn 0.015 nằm giữa.
+// Đây là tín hiệu open-set CHÍNH ở nhánh này (lạc đề đã lọc ở tầng phân loại intent;
+// cosine chỉ còn làm lưới an toàn). Chỉ 5 bệnh nên ngưỡng hẹp — đo lại khi thêm bệnh.
+// Xem scripts/_measure-cosine-and-gap.ts.
+const DISEASE_AMBIGUOUS_GAP = 0.015;
+
+// Số bệnh tối đa hiện thành thẻ cho người dùng chọn khi chưa chốt được bệnh.
+// 3 là đủ để bao các ứng viên hợp lý mà không biến câu trả lời thành một danh
+// sách dài khiến người dùng ngại đọc.
+const DISEASE_CHOICE_LIMIT = 3;
+
 // Ngưỡng cosine SÀN cho nhánh ky_thuat (tìm đoạn tài liệu kỹ thuật). Chunk tài
 // liệu dài thường khớp thấp hơn câu triệu chứng ngắn → đặt thấp hơn (0.7) để
 // không bỏ sót. Tinh chỉnh sau khi đo score thực tế (xem log vector search).
@@ -51,10 +69,11 @@ const TECHNIQUE_MIN_SCORE = 0.7;
 // Số đoạn tài liệu tối đa lấy làm context cho Gemini ở nhánh ky_thuat.
 const TECHNIQUE_LIMIT = 3;
 
-// Ngưỡng confidence tối thiểu của MODEL ẢNH (0..1) để khẳng định bệnh khi người
-// dùng gửi ảnh. Model luôn trả top-1 kể cả ảnh không phải lá lúa, nên dưới ngưỡng
-// này ta trả lời "chưa chắc chắn" thay vì khẳng định sai.
-const IMAGE_CONF_MIN = 0.5;
+// Trước đây nhánh ảnh dùng ngưỡng cứng IMAGE_CONF_MIN = 0.5 để quyết định có
+// khẳng định bệnh hay không. Ngưỡng đó nay đã bỏ: ml-service tự quyết bằng 3 tín
+// hiệu (xác suất hiệu chỉnh + energy + khoảng cách đặc trưng) với ngưỡng đo từ
+// tập validation, và trả về `status`. Giữ thêm ngưỡng ở đây sẽ thành kiểm tra hai
+// lần bằng hai tiêu chí khác nhau. Xem ml-service/app/ood.py.
 
 const MODEL = 'gemini-3.1-flash-lite';
 
@@ -87,7 +106,7 @@ Dùng các tin nhắn trước đó làm ngữ cảnh khi tin mới nhất quá 
 Sáu nhóm:
 - ky_thuat: hỏi CÁCH LÀM / quy trình kỹ thuật canh tác lúa (làm đất, chọn giống, ngâm ủ, gieo sạ, bón phân, tưới/quản lý nước, làm cỏ, phòng trừ sâu bệnh nói chung, thu hoạch, bảo quản, mùa vụ, liều lượng/thời điểm...).
 - trieu_chung: người dùng MÔ TẢ dấu hiệu bất thường trên cây lúa và muốn biết ĐÓ LÀ BỆNH GÌ (vd "lá có đốm nâu", "cây bị vàng lá lụi dần", "thân thối nhũn"). Trọng tâm là CHẨN ĐOÁN, chưa hỏi mua.
-- san_pham: người dùng muốn TÌM/MUA sản phẩm cụ thể (thuốc, phân bón) — hỏi giá, công dụng, còn hàng, "có loại nào trị...", "tư vấn phân bón".
+- san_pham: người dùng muốn TÌM/MUA sản phẩm cụ thể (thuốc, phân bón) — hỏi giá, công dụng, còn hàng, "có loại nào trị...", "tư vấn phân bón". CŨNG thuộc nhóm này khi hỏi CHI TIẾT về một sản phẩm ĐÃ GỌI ĐÚNG TÊN (cách dùng, liều lượng, thành phần, pha bao nhiêu) — vd "paramax 400sc dùng như nào", "angate 75wp pha tỉ lệ bao nhiêu".
 - so_sanh: người dùng muốn SO SÁNH các sản phẩm với nhau hoặc hỏi NÊN CHỌN cái nào trong số các sản phẩm đã được gợi ý trước đó (vd "so sánh 2 loại này", "loại nào tốt hơn", "nên mua cái nào", "khác nhau chỗ nào"). Trọng tâm là LỰA CHỌN giữa các sản phẩm ĐÃ BIẾT, không phải tìm sản phẩm mới.
 - don_hang: hỏi về ĐƠN HÀNG hoặc GIỎ HÀNG của chính người dùng (trạng thái giao, đã mua gì, mã đơn, giỏ hàng).
 - khac: chào hỏi, cảm ơn, tạm biệt, xin gặp nhân viên, hoặc câu NGOÀI phạm vi cây lúa / dịch vụ TP Agri.
@@ -106,6 +125,9 @@ Phân biệt dễ nhầm:
 - "Trong các loại trên thì nên chọn cái nào?" → so_sanh (chọn giữa SP đã gợi ý).
 - "Loại nào tốt hơn?" / "So sánh giúp tôi 2 cái này" → so_sanh.
 - "Bón phân cho lúa giai đoạn đẻ nhánh thế nào?" → ky_thuat (hỏi cách làm), KHÔNG phải san_pham dù có chữ "phân".
+- "Paramax 400SC sử dụng như nào?" → san_pham (hỏi cách dùng một SP CÓ TÊN — thông tin nằm ở hồ sơ sản phẩm), KHÔNG phải ky_thuat dù có chữ "sử dụng".
+- "Phun thuốc trừ sâu vào lúc nào là tốt nhất?" → ky_thuat (quy trình chung, không nêu tên SP nào).
+  Ranh giới giữa hai nhóm: câu có gọi ĐÚNG TÊN một sản phẩm hay không.
 
 Ví dụ:
 - "lúa đang trổ thì bón phân gì, bao nhiêu?" → ky_thuat
@@ -114,7 +136,9 @@ Ví dụ:
 - "đơn của tôi giao tới đâu rồi?" → don_hang
 - "chào shop" → khac
 
-Trả về JSON gồm: intent (1 trong 5 giá trị trên), confidence (0..1 độ chắc chắn), reason (1 câu tiếng Việt ngắn giải thích vì sao chọn nhóm này).`;
+Trả về JSON gồm: intent (1 trong 5 giá trị trên), confidence (0..1 độ chắc chắn), reason (1 câu tiếng Việt ngắn giải thích vì sao chọn nhóm này), mentionedDisease.
+
+mentionedDisease: nếu người dùng có NHẮC TÊN một bệnh/dịch hại cụ thể trên lúa thì ghi lại đúng tên đó ở dạng thường gặp (vd "khô vằn", "đạo ôn", "vàng lùn", "rầy nâu", "lem lép hạt"). KHÔNG suy đoán tên bệnh từ mô tả triệu chứng — chỉ lấy khi người dùng gọi thẳng TÊN. Nếu không nhắc tên bệnh nào thì để chuỗi rỗng "".`;
 
 // Hướng dẫn Gemini diễn đạt câu trả lời chẩn đoán bệnh (nhánh trieu_chung).
 // Chỉ được dùng dữ liệu bệnh trong context (RAG), không bịa thêm.
@@ -148,11 +172,22 @@ Yêu cầu:
 // Hướng dẫn Gemini viết câu dẫn dắt cho nhánh san_pham. Sản phẩm tìm được sẽ render
 // thành thẻ riêng ở FE — Gemini KHÔNG liệt kê tên/giá trong văn bản.
 const RECOMMEND_INSTRUCTION = `Bạn là trợ lý bán hàng của TP Agri (cửa hàng vật tư nông nghiệp cho cây lúa).
-Người dùng đang hỏi/tìm sản phẩm (thuốc, phân bón). Hệ thống đã tìm được một số sản phẩm phù hợp và sẽ hiển thị thành thẻ bên dưới.
-Yêu cầu:
-- Viết 1-3 câu tiếng Việt thân thiện mời người dùng tham khảo các sản phẩm gợi ý hiển thị bên dưới.
-- TUYỆT ĐỐI KHÔNG liệt kê tên sản phẩm hay giá tiền trong câu trả lời (đã có thẻ riêng).
+Người dùng đang hỏi/tìm sản phẩm (thuốc, phân bón). Hệ thống đã tìm được một số sản phẩm phù hợp và sẽ hiển thị thành thẻ bên dưới, kèm THÔNG TIN SẢN PHẨM lấy từ cơ sở dữ liệu.
+
+Xác định người dùng đang hỏi kiểu nào rồi trả lời tương ứng:
+
+(A) TÌM/MUA sản phẩm ("có thuốc nào trị...", "tư vấn phân bón", "giá bao nhiêu"):
+- Viết 1-3 câu tiếng Việt thân thiện mời người dùng tham khảo các sản phẩm gợi ý bên dưới.
+- KHÔNG liệt kê tên sản phẩm hay giá tiền (đã có thẻ riêng).
 - Có thể nhắc người dùng bấm vào sản phẩm để xem chi tiết.
+
+(B) Hỏi CHI TIẾT về một sản phẩm đã gọi tên ("dùng như nào", "pha bao nhiêu", "thành phần gì"):
+- Trả lời thẳng vào câu hỏi, DÙNG ĐÚNG thông tin trong phần "Thông tin sản phẩm" ở trên.
+- Được phép nêu tên sản phẩm để người đọc biết đang nói về loại nào.
+- Nếu phần thông tin KHÔNG có dữ liệu cần thiết (vd hỏi cách dùng mà sản phẩm không có hướng dẫn sử dụng), nói thẳng là chưa có thông tin đó và khuyên người dùng xem kỹ nhãn trên bao bì hoặc hỏi cán bộ kỹ thuật — TUYỆT ĐỐI KHÔNG tự bịa liều lượng, cách pha hay thành phần.
+
+Chung cho cả hai:
+- CHỈ dùng dữ liệu trong context, không thêm thông tin ngoài.
 - Văn phong tự nhiên, không JSON, không markdown phức tạp.`;
 
 // Hướng dẫn Gemini SO SÁNH các sản phẩm và tư vấn nên chọn cái nào (nhánh so_sanh).
@@ -191,6 +226,28 @@ function normalize(text: string): string {
     .replace(/đ/g, 'd')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+// Như normalize() nhưng bỏ thêm dấu ngoặc, để tên bệnh có chú thích
+// ("Bạc lá (cháy bìa lá)") so khớp được với cách người dùng gõ.
+function normalizeDiseaseText(text: string): string {
+  return normalize(text.replace(/[()]/g, ' '));
+}
+
+// Các cách gọi một bệnh dùng để so khớp: tên hiển thị, slug, và phần chú thích
+// trong ngoặc tách riêng — "Bạc lá (cháy bìa lá)" phải bắt được cả khi người dùng
+// chỉ gõ "bạc lá" lẫn khi họ gõ "cháy bìa lá".
+function diseaseAliases(d: Disease): string[] {
+  const out = [
+    normalizeDiseaseText(d.name ?? ''),
+    normalizeDiseaseText((d.slug ?? '').replace(/-/g, ' ')),
+  ];
+  const inParens = /\(([^)]+)\)/.exec(d.name ?? '');
+  if (inParens) out.push(normalizeDiseaseText(inParens[1]));
+  // Tên không có ngoặc: "Bạc lá (cháy bìa lá)" -> "bac la"
+  const outsideParens = (d.name ?? '').replace(/\([^)]*\)/g, '');
+  out.push(normalizeDiseaseText(outsideParens));
+  return out.filter((s) => s.length > 0);
 }
 
 // Luật từ khóa, xét theo THỨ TỰ trong mảng (trên xuống) — luật đầu khớp sẽ thắng.
@@ -298,8 +355,21 @@ const KEYWORD_RULES: { intent: Intent; keywords: string[] }[] = [
       'chao shop',
       'chao ban',
       'hello',
+      'alo',
       'cam on',
+      'cam on nhe',
+      'thanks',
+      'thank you',
       'tam biet',
+      // hỏi năng lực / danh tính bot → chào hỏi chung, trả khacReply() giới thiệu phạm vi.
+      'co ai khong',
+      'co ai o day',
+      'ban la ai',
+      'ban ten gi',
+      'ban lam duoc gi',
+      'ban giup duoc gi',
+      'giup duoc gi',
+      'ho tro gi',
       'lien he nhan vien',
       'gap nhan vien',
     ],
@@ -328,12 +398,34 @@ export interface Diagnosis {
   image: string | null; // URL ảnh minh họa bệnh (từ Disease.images, Cloudinary); null nếu chưa có
 }
 
+/**
+ * Một bệnh ứng viên để người dùng tự đối chiếu và chọn, khi hệ thống chưa đủ căn
+ * cứ chốt bệnh. FE render thành thẻ bấm được; bấm thẻ nào thì gửi `query` của thẻ
+ * đó lên như một tin nhắn mới để chẩn đoán lại.
+ */
+export interface DiseaseChoice {
+  slug: string;
+  name: string;
+  image: string | null;
+  // Các đặc trưng rút gọn (Disease.keyFeatures) để đọc lướt là đối chiếu được.
+  viTri: string;
+  hinhDang: string;
+  mauSac: string;
+  // Giai đoạn lúa hay phát sinh bệnh; có thể chưa có nếu DB chưa cập nhật.
+  giaiDoan?: string;
+  // Câu gửi lên khi người dùng chọn thẻ này — ghép từ chính 3 đặc trưng trên nên
+  // chắc chắn khớp đúng bệnh, không bị lệch như khi người dùng tự gõ.
+  query: string;
+}
+
 export interface ChatResult {
   intent: Intent;
   confidence: number;
   reason: string;
   reply: string;
   source: 'rule' | 'gemini' | 'fallback';
+  // Chỉ có ở nhánh trieu_chung khi chưa chốt được bệnh → mời người dùng chọn.
+  diseaseChoices?: DiseaseChoice[];
   // Chỉ có ở nhánh trieu_chung khi tìm được bệnh + có thuốc gợi ý.
   products?: ChatProduct[];
   // Chỉ có ở nhánh trieu_chung khi vector search tìm được bệnh trên ngưỡng.
@@ -387,7 +479,25 @@ export class ChatbotService {
       .find((m) => m.role === 'user')?.content;
 
     // Lớp 1: luật từ khóa — câu rõ ràng được gán intent ngay, không tốn request Gemini.
-    const ruleIntent = lastUser ? this.ruleClassify(lastUser) : null;
+    let ruleIntent = lastUser ? this.ruleClassify(lastUser) : null;
+
+    // NGOẠI LỆ cho san_pham: chỉ đi đường tắt khi câu nhắc bệnh CÓ trong DB.
+    //
+    // Nhánh này chỉ được gợi ý thuốc sau khi xác nhận bệnh có thật (xem
+    // handleSanPham), mà việc đó dựa vào tên bệnh do classifyIntent trích ra —
+    // luật từ khóa thì bỏ qua bước đó. Giữ nguyên thì "lúa bị khô vằn CÓ THUỐC nào
+    // không" khớp keyword rồi kê thuốc cho bệnh ngoài DB, còn "lúa bị khô vằn dùng
+    // thuốc gì" lại bị chặn đúng — cùng một ý, hai kết quả trái ngược.
+    //
+    // Kiểm tra theo chiều "có khớp 5 bệnh trong DB không" (KHÔNG phải "có nhắc tên
+    // bệnh nào không"): mọi thứ ngoài 5 bệnh đó — bệnh lạ, tên bịa, gõ sai chính tả
+    // — đều rơi vào nhánh không khớp và được đẩy sang Gemini, nên không cần liệt kê
+    // trước danh sách bệnh ngoài DB (thứ vốn không thể liệt kê đủ).
+    if (ruleIntent === 'san_pham' && lastUser) {
+      const inDb = await this.findDiseaseInText(lastUser);
+      if (!inDb) ruleIntent = null;
+    }
+
     if (ruleIntent) {
       const branch = await this.runIntentBranch(
         ruleIntent,
@@ -406,11 +516,14 @@ export class ChatbotService {
         ...(branch.products?.length ? { products: branch.products } : {}),
         ...(branch.diagnosis ? { diagnosis: branch.diagnosis } : {}),
         ...(branch.sources?.length ? { sources: branch.sources } : {}),
+        ...(branch.diseaseChoices?.length
+          ? { diseaseChoices: branch.diseaseChoices }
+          : {}),
       };
     }
 
     // Lớp 2: câu mơ hồ / không khớp luật → để Gemini phân loại.
-    const { intent, confidence, reason, source } =
+    const { intent, confidence, reason, source, mentionedDisease } =
       await this.classifyIntent(messages);
 
     const branch = await this.runIntentBranch(
@@ -418,6 +531,7 @@ export class ChatbotService {
       lastUser,
       messages,
       comparedProductIds,
+      mentionedDisease,
     );
     return {
       intent,
@@ -428,6 +542,9 @@ export class ChatbotService {
       ...(branch.products?.length ? { products: branch.products } : {}),
       ...(branch.diagnosis ? { diagnosis: branch.diagnosis } : {}),
       ...(branch.sources?.length ? { sources: branch.sources } : {}),
+      ...(branch.diseaseChoices?.length
+        ? { diseaseChoices: branch.diseaseChoices }
+        : {}),
     };
   }
 
@@ -445,13 +562,29 @@ export class ChatbotService {
     const result = await this.diseasePredictionService.predict(file);
     const top = result.top;
 
-    // Model luôn trả top-1 kể cả ảnh không phải lá lúa → dưới ngưỡng (hoặc DB chưa
-    // có bệnh tương ứng) thì trả lời an toàn, không khẳng định bệnh.
-    if (!top || !top.disease || top.confidence < IMAGE_CONF_MIN) {
+    // Ảnh ngoài phân phối (energy VÀ distance đều vượt ngưỡng): không nêu tên
+    // bệnh nào cả — top-1 lúc này vô nghĩa. Ba nguyên nhân (không phải lá lúa /
+    // bệnh ngoài 4 lớp / ảnh mờ) chưa tách được vì chưa có tầng kiểm tra ảnh đầu vào.
+    if (result.status === 'UNKNOWN_DISEASE') {
+      return {
+        intent: 'trieu_chung',
+        confidence: 0,
+        reason: 'Ảnh ngoài phân phối dữ liệu huấn luyện',
+        reply:
+          'Ảnh này không giống các bệnh mình đã được học. Có thể đây là bệnh khác, ' +
+          'ảnh không phải lá lúa, hoặc điều kiện chụp chưa phù hợp.\n\n' +
+          'Bạn thử chụp lại cận cảnh vết bệnh trên lá/thân lúa (đủ sáng, rõ nét) gửi ' +
+          'mình xem nhé. Nếu vẫn chưa được, bạn nên hỏi thêm cán bộ kỹ thuật ở địa phương.',
+        source: 'rule',
+      };
+    }
+
+    // DB chưa có bản ghi bệnh tương ứng slug model trả về → không có gì để tư vấn.
+    if (!top || !top.disease) {
       return {
         intent: 'trieu_chung',
         confidence: top?.confidence ?? 0,
-        reason: 'Ảnh không đủ tin cậy để chẩn đoán',
+        reason: 'Không tìm thấy bệnh trong dữ liệu',
         reply:
           'Mình chưa nhận diện chắc chắn bệnh từ ảnh này. Bạn thử chụp lại rõ hơn vết ' +
           'bệnh trên lá/thân lúa (đủ sáng, cận cảnh) gửi mình xem nhé. Hoặc bạn mô tả ' +
@@ -459,6 +592,13 @@ export class ChatbotService {
           'tra lại giúp bạn.',
         source: 'rule',
       };
+    }
+
+    // Vùng xám: model đã thu hẹp còn vài bệnh nhưng chưa đủ tin cậy. Nêu bệnh nghi
+    // ngờ (không kèm %) + hỏi thêm triệu chứng, KHÔNG gợi ý thuốc — kê thuốc sai
+    // gây hậu quả thật, còn nói "có thể là A hoặc B" thì vô hại mà vẫn hữu ích.
+    if (result.status === 'NEED_MORE_INFORMATION') {
+      return this.buildUncertainReply(result.predictions);
     }
 
     const disease = top.disease;
@@ -491,6 +631,62 @@ export class ChatbotService {
       source: 'rule',
       diagnosis,
       products: this.toProductCards(products),
+    };
+  }
+
+  /**
+   * Trả lời cho trạng thái NEED_MORE_INFORMATION: nêu tối đa DISEASE_CHOICE_LIMIT
+   * bệnh nghi ngờ rồi hỏi thêm triệu chứng để người dùng tự đối chiếu.
+   *
+   * KHÔNG kèm % và KHÔNG trả `diagnosis`/`products` — ở mức tin cậy này việc gợi ý
+   * thuốc là sai (nông dân mua nhầm, phun nhầm bệnh). Nêu tên bệnh thì vẫn nên vì
+   * model đã thu hẹp được phạm vi; giấu đi chỉ khiến người dùng mất phương hướng
+   * (ảnh vốn đã rõ thì bảo "chụp lại" cũng ra kết quả cũ).
+   *
+   * KHÔNG xếp hạng "giống A hơn B" trong câu chữ dù predictions đã sắp theo xác
+   * suất: ở vùng xám model đang phân vân, nói ra thứ hạng sẽ neo người dùng bấm
+   * ngay ứng viên đầu thay vì đối chiếu ruộng thật — đúng việc mình cần họ làm.
+   * Cũng nêu thẳng khả năng "bệnh khác" vì NEED_MORE_INFORMATION bao gồm cả ca
+   * ảnh nằm ngoài các lớp model đã học, không riêng ca phân vân giữa các lớp.
+   *
+   * Các bệnh nghi ngờ được đưa thành THẺ CHỌN (kèm đặc trưng từ Disease.keyFeatures)
+   * để người dùng tự đối chiếu — dùng chung cơ chế với nhánh mô tả bằng chữ, xem
+   * askWithDiseaseChoices.
+   */
+  private buildUncertainReply(
+    predictions: EnrichedPrediction[],
+  ): ChatResult {
+    // Chỉ lấy ứng viên đã có trong DB (mới có keyFeatures để đối chiếu).
+    const known = predictions
+      .filter((p) => p.disease)
+      .slice(0, DISEASE_CHOICE_LIMIT);
+
+    const names = known.map((p) => `**${p.disease!.name}**`);
+    const intro =
+      names.length >= 2
+        ? `Mình chưa dám kết luận chắc chắn. Ảnh có một số đặc điểm gần với ${names.slice(0, -1).join(', ')} hoặc ${names[names.length - 1]}.`
+        : names.length === 1
+          ? `Mình chưa dám kết luận chắc chắn. Ảnh có một số đặc điểm giống ${names[0]}, nhưng chưa đủ rõ để khẳng định.`
+          : 'Mình chưa dám kết luận chắc chắn về bệnh trong ảnh này.';
+
+    const choices = this.toDiseaseChoices(known.map((p) => p.disease!));
+
+    const ask = choices.length
+      ? 'Bạn xem vết bệnh trên ruộng nhà mình giống mô tả nào nhất rồi chọn giúp mình nhé. ' +
+        'Nếu không giống cái nào thì có thể là bệnh khác — bạn tả thêm hoặc gửi ảnh cận ' +
+        'cảnh vết bệnh, hoặc hỏi cán bộ kỹ thuật ở địa phương.'
+      : 'Bạn mô tả giúp mình vết bệnh trên ruộng nhà mình nhé — hình dạng, màu sắc, ' +
+        'nằm ở lá hay bẹ, lúa đang ở giai đoạn nào. Hoặc gửi thêm ảnh cận cảnh vết ' +
+        'bệnh để mình xem kỹ hơn.';
+
+    return {
+      intent: 'trieu_chung',
+      // confidence 0 vì chưa kết luận — tránh FE hiểu nhầm là mức tin cậy của bệnh.
+      confidence: 0,
+      reason: 'Chưa đủ tin cậy, cần thêm mô tả triệu chứng',
+      reply: `${intro}\n\n${ask}`,
+      source: 'rule',
+      ...(choices.length ? { diseaseChoices: choices } : {}),
     };
   }
 
@@ -580,11 +776,13 @@ export class ChatbotService {
     lastUser: string | undefined,
     messages: ChatMessageDto[],
     comparedProductIds?: string[],
+    mentionedDisease?: string,
   ): Promise<{
     reply?: string;
     products?: ChatProduct[];
     diagnosis?: Diagnosis;
     sources?: string[];
+    diseaseChoices?: DiseaseChoice[];
   }> {
     // Nhánh khac (chào hỏi / ngoài phạm vi) không cần truy hồi → câu trả lời cố định.
     if (intent === 'khac') {
@@ -601,15 +799,16 @@ export class ChatbotService {
     }
     if (!lastUser) return {};
     if (intent === 'trieu_chung') {
-      const diag = await this.handleTrieuChung(lastUser);
+      const diag = await this.handleTrieuChung(lastUser, mentionedDisease);
       return {
         reply: diag.reply,
         products: diag.products,
         diagnosis: diag.diagnosis,
+        diseaseChoices: diag.diseaseChoices,
       };
     }
     if (intent === 'san_pham') {
-      const res = await this.handleSanPham(lastUser);
+      const res = await this.handleSanPham(lastUser, mentionedDisease);
       return { reply: res.reply, products: res.products };
     }
     if (intent === 'ky_thuat') {
@@ -630,6 +829,99 @@ export class ChatbotService {
       '• Tư vấn thuốc & phân bón phù hợp\n' +
       '• Giải đáp kỹ thuật canh tác lúa\n' +
       'Bạn cứ hỏi mình thoải mái nhé!'
+    );
+  }
+
+  /**
+   * Map Disease (DB) → DiseaseChoice (thẻ chọn cho FE). Dùng chung cho cả nhánh mô
+   * tả bằng chữ lẫn nhánh gửi ảnh.
+   *
+   * Bỏ qua bệnh thiếu keyFeatures — thẻ không có đặc trưng thì người dùng lấy gì
+   * đối chiếu. Sinh keyFeatures bằng scripts/extract-disease-key-features.ts.
+   */
+  private toDiseaseChoices(diseases: Disease[]): DiseaseChoice[] {
+    return diseases
+      .filter(
+        (d) =>
+          d.keyFeatures?.viTri && d.keyFeatures?.hinhDang && d.keyFeatures?.mauSac,
+      )
+      .slice(0, DISEASE_CHOICE_LIMIT)
+      .map((d) => {
+        const kf = d.keyFeatures!;
+        return {
+          slug: d.slug,
+          name: d.name,
+          image: d.images?.[0]?.url ?? null,
+          viTri: kf.viTri,
+          hinhDang: kf.hinhDang,
+          mauSac: kf.mauSac,
+          giaiDoan: kf.giaiDoan,
+          // Ghép từ chính 3 đặc trưng của bệnh này nên khi gửi lại sẽ khớp đúng nó,
+          // không lệch sang bệnh khác như khi người dùng tự gõ mô tả.
+          // KHÔNG thêm giaiDoan vào đây: query này đã đo đạt 5/5 bệnh chốt đúng,
+          // thêm chiều mới sẽ đổi vector và phải đo lại. Giai đoạn chỉ để hiển thị.
+          query: `${kf.viTri}, ${kf.hinhDang}, ${kf.mauSac}`,
+        };
+      });
+  }
+
+  /**
+   * Chưa chốt được bệnh → đưa các bệnh gần nhất kèm đặc trưng để người dùng TỰ
+   * ĐỐI CHIẾU với ruộng nhà mình rồi chọn, thay vì bắt họ gõ lại mô tả.
+   *
+   * Vì sao cho chọn nguyên bệnh (không cho chọn từng đặc điểm rồi ghép): đã đo
+   * 80 tổ hợp ghép từ 3 chiều (vị trí + hình dạng + màu) — 31/75 tổ hợp mâu thuẫn
+   * vẫn bị vector search chốt bừa thành một bệnh, và không tách được bằng ngưỡng
+   * vì tổ hợp sai lại có gap CAO HƠN tổ hợp đúng. Cho chọn nguyên bệnh thì mỗi
+   * lựa chọn là một mô tả trọn vẹn, không thể ghép chéo nên không phát sinh ca sai.
+   *
+   * @param candidates các bệnh khớp nhất, đã sắp theo score giảm dần
+   */
+  private askWithDiseaseChoices(
+    candidates: Disease[],
+  ): { reply: string; products: ChatProduct[]; diseaseChoices?: DiseaseChoice[] } {
+    const choices = this.toDiseaseChoices(candidates);
+
+    // Không bệnh nào có keyFeatures → quay về cách hỏi bằng text như trước.
+    if (choices.length === 0) {
+      return { reply: this.askMoreSymptomsReply(), products: [] };
+    }
+
+    // Cả 2 ca (không bệnh nào đủ giống / nhiều bệnh khớp sát nhau) với người dùng
+    // đều là "tả chưa đủ" — không cần phân biệt bằng chữ, chỉ khác nhau ở bên trong.
+    return {
+      reply:
+        'Mô tả của bạn chưa đủ thông tin nên mình chưa dám chốt bệnh. ' +
+        'Bạn xem vết bệnh trên ruộng nhà mình giống mô tả nào nhất rồi chọn giúp mình nhé.\n\n' +
+        'Hoặc bạn tả thêm giúp mình: vết bệnh nằm ở đâu (phiến lá, mép lá, bẹ, cổ bông ' +
+        'hay trên hạt), hình dạng và màu sắc thế nào. Gửi kèm một tấm ảnh chụp cận cảnh ' +
+        'vết bệnh (đủ sáng, rõ nét) thì mình chẩn đoán chính xác hơn.',
+      products: [],
+      diseaseChoices: choices,
+    };
+  }
+
+  /**
+   * Câu hỏi lại khi mô tả triệu chứng chưa đủ để chốt bệnh — dùng cho cả 2 ca ở
+   * nhánh trieu_chung: (a) không có bệnh nào qua ngưỡng, (b) nhiều bệnh khớp sát
+   * nhau (gap nhỏ). Gợi ý đúng các chiều phân biệt (vị trí, màu, hình dạng, giai
+   * đoạn) + mời gửi ảnh để chẩn đoán chắc hơn.
+   *
+   * Chỉ dùng khi KHÔNG có bệnh nào đủ dữ liệu để hiện thẻ chọn
+   * (xem askWithDiseaseChoices).
+   */
+  private askMoreSymptomsReply(): string {
+    // Gợi ý bám sát các CHIỀU + ví dụ CÓ THẬT trong symptoms của DB (lá/cổ bông/vỏ
+    // hạt; hình thoi/đốm bầu dục/sọc giọt dầu; xám nâu vàng bạc trắng; giai đoạn
+    // đẻ nhánh–trổ–chín) để người dùng mô tả trúng từ khóa, tăng khả năng khớp đúng
+    // bệnh thay vì bị hỏi lại tiếp. Xem scripts/_dump-symptoms.ts.
+    return (
+      'Mô tả của bạn còn hơi ít nên mình chưa dám khẳng định bệnh. Bạn tả rõ thêm mấy ý này giúp mình nhé:\n' +
+      '• Vết bệnh nằm ở đâu — trên phiến lá, mép/chóp lá, bẹ, cổ bông, hay trên hạt lúa?\n' +
+      '• Hình dạng vết bệnh thế nào — đốm hình thoi (mắt én), đốm bầu dục như hạt vừng, sọc dài như giọt dầu, hay mảng loang?\n' +
+      '• Màu sắc vết bệnh — nâu, xám, vàng, hay khô bạc trắng? Vết có viền/quầng vàng quanh không?\n' +
+      'Ví dụ: "lá có vết hình thoi viền nâu, giữa xám trắng" hoặc "cổ bông thâm đen, bông lép lửng".\n' +
+      'Hoặc bạn gửi mình một tấm ảnh cận cảnh vết bệnh — mình sẽ chẩn đoán chính xác hơn.'
     );
   }
 
@@ -746,23 +1038,74 @@ export class ChatbotService {
    * 1) Embedding câu hỏi → 2) vector search top-1 bệnh → 3) lấy thuốc gợi ý
    * → 4) Gemini diễn đạt câu trả lời tự nhiên (hoặc từ chối nếu không khớp).
    */
-  private async handleTrieuChung(userText: string): Promise<{
+  private async handleTrieuChung(
+    userText: string,
+    mentionedDisease?: string,
+  ): Promise<{
     reply: string;
     products: ChatProduct[];
     diagnosis?: Diagnosis;
+    // Có khi chưa chốt được bệnh → mời người dùng chọn trong vài ứng viên.
+    diseaseChoices?: DiseaseChoice[];
   }> {
+    // B0: người dùng gọi thẳng TÊN một bệnh không có trong DB → dừng luôn.
+    //
+    // Vector search không tự phát hiện được điều này: đo thực tế "vàng lùn" cho
+    // cosine 0.836 và gap 0.020 — cả hai đều qua ngưỡng nên bị chốt bừa thành Đốm
+    // nâu, trong khi "lúa bị vàng lùn" lại chặn được nhờ gap 0.001. Cùng một bệnh,
+    // chặn hay lọt chỉ do cách gõ. Đối chiếu tên với DB là tất định nên không phụ
+    // thuộc điểm số.
+    //
+    // Chỉ áp dụng khi người dùng GỌI TÊN bệnh (prompt phân loại cấm suy tên từ mô
+    // tả triệu chứng) — câu tả triệu chứng thuần vẫn đi vector search như cũ.
+    if (mentionedDisease) {
+      // Lỗi DB → bỏ qua bước kiểm tra, để luồng cũ chạy tiếp thay vì chặn oan.
+      let known: Disease | null = null;
+      let checked = true;
+      try {
+        known = await this.findDiseaseByName(mentionedDisease);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        this.logger.error(`Tra bệnh theo tên (trieu_chung) thất bại: ${msg}`);
+        checked = false;
+      }
+
+      if (checked && !known) {
+        return {
+          reply:
+            `Bệnh ${mentionedDisease} hiện chưa có trong dữ liệu chẩn đoán của mình ` +
+            'nên mình chưa dám kết luận.\n\n' +
+            'Bạn mô tả giúp mình vết bệnh trên ruộng nhà mình nhé — nằm ở lá hay bẹ, ' +
+            'hình dạng và màu sắc thế nào, lúa đang ở giai đoạn nào. Hoặc gửi ảnh cận ' +
+            'cảnh vết bệnh để mình xem kỹ hơn. Nếu đúng là bệnh này thì bạn nên hỏi ' +
+            'thêm cán bộ kỹ thuật ở địa phương để được hướng dẫn cụ thể.',
+          products: [],
+        };
+      }
+    }
+
     // B1: tìm bệnh gần nghĩa nhất qua Atlas Vector Search.
     const match = await this.findBestDisease(userText);
 
-    // Không có bệnh nào đủ giống (hoặc embedding chưa sẵn sàng) → trả lời an toàn.
+    // Embedding chưa sẵn sàng / không tìm được bệnh nào → trả lời an toàn, chưa có
+    // ứng viên nào để hiện thẻ.
     if (!match) {
-      return {
-        reply:
-          'Mình chưa nhận ra chính xác bệnh từ mô tả này. Bạn mô tả rõ hơn giúp mình ' +
-          'về vị trí và màu sắc vết bệnh trên lá/thân lúa, hoặc gửi mình một tấm ảnh ' +
-          'cận cảnh vết bệnh — mình sẽ chẩn đoán lại cho bạn nhé.',
-        products: [],
-      };
+      return { reply: this.askMoreSymptomsReply(), products: [] };
+    }
+
+    // Hai ca phải hỏi lại thay vì chốt bừa:
+    //  (a) không bệnh nào đủ giống (score dưới ngưỡng);
+    //  (b) mô tả MƠ HỒ — top-1 và top-2 khớp sát nhau (gap nhỏ), tức là nhiều bệnh
+    //      cùng khớp, hoặc là bệnh NGOÀI DB khớp lửng lơ giữa các bệnh có sẵn.
+    const duoiNguong = match.score < VECTOR_MIN_SCORE;
+    const moHo =
+      match.runnerUpScore != null &&
+      match.score - match.runnerUpScore < DISEASE_AMBIGUOUS_GAP;
+
+    if (duoiNguong || moHo) {
+      // Thay vì chỉ trả text hỏi lại, đưa luôn các bệnh gần nhất kèm đặc trưng để
+      // người dùng tự đối chiếu với ruộng nhà mình rồi chọn.
+      return this.askWithDiseaseChoices(match.candidates);
     }
 
     // Ánh xạ điểm cosine sang thẻ chẩn đoán (tên bệnh + % + mức độ + ảnh) cho FE.
@@ -818,11 +1161,18 @@ export class ChatbotService {
 
   /**
    * Atlas Vector Search: embed câu hỏi rồi tìm bệnh có embedding gần nhất.
-   * Trả về null nếu: chưa cấu hình embedding, lỗi truy vấn, hoặc score < ngưỡng.
+   * Lấy TOP-2 (không phải top-1) để nhánh gọi tính được GAP top1-top2 — dùng phát
+   * hiện mô tả MƠ HỒ (nhiều bệnh khớp sát nhau). Trả về null nếu: chưa cấu hình
+   * embedding, lỗi truy vấn, hoặc score top-1 < ngưỡng sàn.
    */
-  private async findBestDisease(
-    userText: string,
-  ): Promise<{ disease: Disease; score: number } | null> {
+  private async findBestDisease(userText: string): Promise<{
+    disease: Disease;
+    score: number;
+    runnerUpScore?: number;
+    // Các bệnh khớp nhất (đã lọc inactive, sắp theo score giảm dần) — dùng để
+    // hiện thẻ cho người dùng chọn khi không chốt được bệnh nào.
+    candidates: Disease[];
+  } | null> {
     if (!this.embeddingService.enabled) return null;
 
     let queryVector: number[];
@@ -844,15 +1194,19 @@ export class ChatbotService {
               path: 'embedding',
               queryVector,
               numCandidates: 100,
-              limit: 1,
+              // Lấy dư (5) để sau khi loại bệnh inactive vẫn còn top-1 và top-2
+              // hợp lệ mà tính gap.
+              limit: 5,
             },
           },
           {
-            // Lọc chỉ bệnh đang active + lấy điểm tương đồng để so ngưỡng.
             $project: {
               name: 1,
               slug: 1,
               symptoms: 1,
+              // 3 đặc trưng rút gọn để hiện thẻ cho người dùng đối chiếu khi
+              // mô tả chưa đủ chốt bệnh.
+              keyFeatures: 1,
               description: 1,
               recommendedProductIds: 1,
               images: 1,
@@ -863,11 +1217,20 @@ export class ChatbotService {
         ])
         .toArray()) as Array<Disease & { score: number }>;
 
-      const top = results[0];
-      if (!top || top.isActive === false) return null;
-      if (top.score < VECTOR_MIN_SCORE) return null;
+      // Loại bệnh inactive TRƯỚC khi lấy top-1/top-2 để gap không bị lệch bởi bệnh
+      // đã ẩn (results đã sắp theo score giảm dần).
+      const active = results.filter((d) => d.isActive !== false);
+      const top = active[0];
+      if (!top) return null;
 
-      return { disease: top, score: top.score };
+      // Dưới ngưỡng thì KHÔNG chốt bệnh, nhưng vẫn trả candidates để hiện thẻ cho
+      // người dùng tự đối chiếu — đây là các bệnh gần mô tả của họ nhất.
+      return {
+        disease: top,
+        score: top.score,
+        runnerUpScore: active[1]?.score,
+        candidates: active,
+      };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       // Lỗi thường gặp: chưa tạo Vector Search Index trên Atlas → báo log rõ.
@@ -967,7 +1330,45 @@ ${medsHint}`;
    */
   private async handleSanPham(
     userText: string,
+    mentionedDisease?: string,
   ): Promise<{ reply: string; products: ChatProduct[] }> {
+    // Người dùng gọi thẳng TÊN một bệnh → phải chắc bệnh đó có trong DB rồi mới
+    // dám gợi ý thuốc. Vector search trên products KHÔNG kiểm tra được điều này:
+    // đo thực tế cho thấy câu "lúa bị bệnh ma cà rồng dùng thuốc gì" vẫn trả về 4
+    // thuốc thật (điểm 0.872, cao hơn ngưỡng 0.8), vì mọi câu tiếng Việt có chữ
+    // "thuốc/lúa" đều đạt điểm nền cao. Kê sai thuốc gây thiệt hại thật cho nông
+    // dân nên chặn ở đây, không nới ngưỡng.
+    //
+    // Bệnh là tập HỮU HẠN (5 bản ghi) nên đối chiếu tất định được — chắc chắn hơn
+    // mọi ngưỡng xác suất. Chỉ chặn khi người dùng gọi TÊN bệnh; hỏi thuốc theo
+    // tên sản phẩm hay công dụng chung vẫn đi đường vector search như cũ.
+    if (mentionedDisease) {
+      // Lỗi DB → coi như không kiểm tra được và để luồng cũ chạy tiếp: chặn oan vì
+      // sự cố hạ tầng làm hỏng tính năng cho cả câu hỏi hợp lệ.
+      let known: Disease | null = null;
+      let checked = true;
+      try {
+        known = await this.findDiseaseByName(mentionedDisease);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        this.logger.error(`Tra bệnh theo tên thất bại: ${msg}`);
+        checked = false;
+      }
+
+      if (checked && !known) {
+        return {
+          reply:
+            `Bệnh ${mentionedDisease} hiện chưa có trong dữ liệu tư vấn của mình, ` +
+            'nên mình chưa dám gợi ý thuốc — kê sai thuốc thì vừa tốn tiền vừa không ' +
+            'trị được bệnh.\n\n' +
+            'Bạn mô tả giúp mình vết bệnh trên ruộng (nằm ở đâu, hình dạng, màu sắc) ' +
+            'hoặc gửi ảnh cận cảnh để mình xem lại nhé. Nếu đúng là bệnh này thì bạn ' +
+            'nên hỏi thêm cán bộ kỹ thuật ở địa phương để được hướng dẫn thuốc phù hợp.',
+          products: [],
+        };
+      }
+    }
+
     const products = await this.findBestProducts(userText, PRODUCT_LIMIT);
 
     if (products.length === 0) {
@@ -982,6 +1383,69 @@ ${medsHint}`;
 
     const reply = await this.composeRecommendReply(userText, products);
     return { reply, products: this.toProductCards(products) };
+  }
+
+  /**
+   * Tìm bệnh trong DB theo TÊN người dùng gọi (không dùng embedding).
+   *
+   * So khớp sau khi bỏ dấu + chữ thường, theo 2 chiều: tên người dùng nằm trong
+   * tên bệnh, hoặc ngược lại — để "đạo ôn" khớp "Đạo ôn lá", "bạc lá" khớp
+   * "Bạc lá (cháy bìa lá)". Chỉ 5 bệnh nên quét hết là đủ nhanh.
+   *
+   * Trả null khi không bệnh nào khớp → nơi gọi hiểu là bệnh NGOÀI phạm vi tư vấn.
+   * Riêng khi lỗi DB thì ném ra để nơi gọi phân biệt được "không có bệnh" với
+   * "chưa tra được" — chặn oan vì lỗi hạ tầng còn tệ hơn là để lọt.
+   */
+  private async findDiseaseByName(name: string): Promise<Disease | null> {
+    const target = normalizeDiseaseText(name);
+    if (!target) return null;
+
+    const all = await this.loadActiveDiseases();
+    return (
+      all.find((d) =>
+        diseaseAliases(d).some(
+          (alias) => alias.includes(target) || target.includes(alias),
+        ),
+      ) ?? null
+    );
+  }
+
+  /**
+   * Tìm bệnh trong DB được nhắc tới bên trong MỘT CÂU đầy đủ.
+   *
+   * Khác findDiseaseByName (nhận tên đã trích sẵn): ở đây chỉ kiểm tra tên bệnh có
+   * XUẤT HIỆN trong câu không — không so ngược lại, vì cả câu dài luôn "chứa" mọi
+   * tên ngắn theo chiều kia, sẽ khớp bừa.
+   *
+   * Dùng ở lớp 1 để quyết định câu hỏi thuốc có được đi đường tắt không. Trả null
+   * khi câu không nhắc bệnh nào của DB — gồm cả bệnh ngoài DB, tên bịa và gõ sai
+   * chính tả, nên nơi gọi cứ đẩy hết sang Gemini là an toàn.
+   */
+  private async findDiseaseInText(text: string): Promise<Disease | null> {
+    const haystack = normalizeDiseaseText(text);
+    if (!haystack) return null;
+
+    try {
+      const all = await this.loadActiveDiseases();
+      return (
+        all.find((d) =>
+          diseaseAliases(d).some((alias) => haystack.includes(alias)),
+        ) ?? null
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      this.logger.error(`Dò tên bệnh trong câu thất bại: ${msg}`);
+      // Không tra được → coi như không khớp, câu sẽ đi tiếp sang Gemini (có cổng
+      // kiểm tra đầy đủ). Chậm hơn nhưng không kê thuốc sai.
+      return null;
+    }
+  }
+
+  /** Các bệnh đang bật, dùng chung cho khâu so khớp tên. */
+  private async loadActiveDiseases(): Promise<Disease[]> {
+    return this.diseasesRepository.find({
+      where: { isActive: { $ne: false } },
+    });
   }
 
   /**
@@ -1025,6 +1489,11 @@ ${medsHint}`;
               averageRating: 1,
               reviewCount: 1,
               isActive: 1,
+              // Lấy để trả lời được câu hỏi "SP này dùng như nào / thành phần gì"
+              // — không hiện lên thẻ SP, chỉ làm context cho Gemini.
+              usageInstructions: 1,
+              ingredients: 1,
+              description: 1,
               score: { $meta: 'vectorSearchScore' },
             },
           },
@@ -1057,6 +1526,21 @@ ${medsHint}`;
     userText: string,
     products: Product[],
   ): Promise<string> {
+    // Hồ sơ SP làm context: cần cho câu hỏi "SP này dùng như nào / thành phần gì"
+    // (trước đây rơi sang nhánh ky_thuat và không trả lời được, vì tài liệu kỹ
+    // thuật không chứa thông tin sản phẩm). Chỉ đưa trường có dữ liệu để prompt
+    // khỏi loãng vì hàng loạt dòng "(không có)".
+    const context = products
+      .map((p, i) => {
+        const lines = [`${i + 1}. ${p.name}`];
+        if (p.usageInstructions)
+          lines.push(`   Hướng dẫn sử dụng: ${p.usageInstructions}`);
+        if (p.ingredients) lines.push(`   Thành phần: ${p.ingredients}`);
+        if (p.description) lines.push(`   Mô tả: ${p.description}`);
+        return lines.join('\n');
+      })
+      .join('\n\n');
+
     try {
       const response = await this.ai!.models.generateContent({
         model: MODEL,
@@ -1065,7 +1549,10 @@ ${medsHint}`;
             role: 'user',
             parts: [
               {
-                text: `Người dùng hỏi: "${userText}"\n\nĐã tìm được ${products.length} sản phẩm phù hợp (hiển thị thành thẻ bên dưới).`,
+                text:
+                  `Người dùng hỏi: "${userText}"\n\n` +
+                  `Đã tìm được ${products.length} sản phẩm phù hợp (hiển thị thành thẻ bên dưới).\n\n` +
+                  `Thông tin sản phẩm:\n${context}`,
               },
             ],
           },
@@ -1204,12 +1691,16 @@ ${medsHint}`;
     confidence: number;
     reason: string;
     source: 'gemini' | 'fallback';
+    // Tên bệnh người dùng gọi thẳng trong câu ('' nếu không nhắc tên nào). Nhánh
+    // san_pham dùng để kiểm tra bệnh có trong DB trước khi dám gợi ý thuốc.
+    mentionedDisease: string;
   }> {
     const fallback = {
       intent: 'khac' as Intent,
       confidence: 0,
       reason: 'không phân loại được',
       source: 'fallback' as const,
+      mentionedDisease: '',
     };
 
     // Map messages của frontend → contents của Gemini ("assistant" → "model").
@@ -1233,8 +1724,9 @@ ${medsHint}`;
               intent: { type: Type.STRING, enum: [...INTENTS] },
               confidence: { type: Type.NUMBER },
               reason: { type: Type.STRING },
+              mentionedDisease: { type: Type.STRING },
             },
-            required: ['intent', 'confidence', 'reason'],
+            required: ['intent', 'confidence', 'reason', 'mentionedDisease'],
           },
         },
       });
@@ -1246,6 +1738,7 @@ ${medsHint}`;
         intent?: string;
         confidence?: number;
         reason?: string;
+        mentionedDisease?: string;
       };
 
       // Phòng trường hợp Gemini trả intent ngoài danh sách.
@@ -1259,6 +1752,7 @@ ${medsHint}`;
           typeof parsed.confidence === 'number' ? parsed.confidence : 0,
         reason: parsed.reason ?? '',
         source: 'gemini',
+        mentionedDisease: (parsed.mentionedDisease ?? '').trim(),
       };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);

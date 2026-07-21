@@ -25,6 +25,20 @@ export class Disease {
   @Column({ nullable: true })
   description: string; // Mô tả / nguyên nhân
 
+  // Đặc trưng nhận dạng rút gọn từ `symptoms` (3 chiều, mỗi chiều <= 12 từ) để
+  // chatbot hiển thị thành thẻ cho người dùng tự đối chiếu khi mô tả chưa đủ chốt
+  // bệnh. Sinh 1 lần bằng scripts/extract-disease-key-features.ts rồi kiểm tra tay
+  // — là dữ liệu HIỂN THỊ CỐ ĐỊNH, không sinh lại mỗi lần chạy.
+  @Column({ type: 'json', nullable: true })
+  keyFeatures?: {
+    viTri: string; // vd "trên phiến lá"
+    hinhDang: string; // vd "hình thoi"
+    mauSac: string; // vd "viền nâu giữa màu xám tro"
+    // Giai đoạn lúa hay phát sinh bệnh (theo tài liệu Chi cục BVTV các tỉnh).
+    // Thêm sau bằng scripts/add-disease-stage.ts nên có thể chưa có.
+    giaiDoan?: string; // vd "trỗ bông đến ngậm sữa (trỗ - chắc)"
+  };
+
   // Ref đến danh sách Product._id (thuốc gợi ý). Lưu dạng string như product.categoryId.
   @Column({ type: 'array', default: [] })
   recommendedProductIds: string[];

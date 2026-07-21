@@ -18,9 +18,38 @@ interface RawPrediction {
   confidence: number; // 0..1
 }
 
+/**
+ * Trạng thái do tầng OOD của ml-service quyết định (temperature + energy +
+ * feature distance). Xem ml-service/app/ood.py.
+ *   KNOWN_DISEASE         - cả 3 tín hiệu đồng ý, được phép kết luận + gợi ý thuốc.
+ *   NEED_MORE_INFORMATION - vùng xám: model phân vân giữa 2 bệnh hoặc 1 tín hiệu
+ *                           vượt ngưỡng. Nêu bệnh nghi ngờ nhưng KHÔNG gợi ý thuốc.
+ *   UNKNOWN_DISEASE       - ảnh ngoài phân phối, không kết luận gì.
+ */
+export type PredictStatus =
+  | 'KNOWN_DISEASE'
+  | 'NEED_MORE_INFORMATION'
+  | 'UNKNOWN_DISEASE';
+
+// Chi tiết điểm OOD — giữ để log/hiển thị khi cần giải thích quyết định.
+export interface OodInfo {
+  energy_score: number;
+  energy_threshold: number;
+  energy_is_ood: boolean;
+  feature_distance: number;
+  distance_threshold: number;
+  distance_is_ood: boolean;
+  top_prob_calibrated: number;
+  margin: number;
+}
+
 interface MlPredictResponse {
+  status: PredictStatus;
+  message: string;
   predictions: RawPrediction[];
-  top: RawPrediction;
+  // null khi status = UNKNOWN_DISEASE (top-1 lúc đó vô nghĩa).
+  top: RawPrediction | null;
+  ood: OodInfo | null;
 }
 
 // Một dự đoán đã được "làm giàu" bằng thông tin bệnh trong DB (nếu khớp slug).
@@ -31,8 +60,13 @@ export interface EnrichedPrediction extends RawPrediction {
 }
 
 export interface PredictResult {
+  status: PredictStatus;
+  // Câu trả lời sẵn từ ml-service; chatbot có thể dùng hoặc tự soạn lại.
+  message: string;
   predictions: EnrichedPrediction[];
-  top: EnrichedPrediction;
+  // null khi UNKNOWN_DISEASE — buộc nơi gọi phải xử lý trường hợp không kết luận.
+  top: EnrichedPrediction | null;
+  ood: OodInfo | null;
 }
 
 @Injectable()
@@ -85,9 +119,19 @@ export class DiseasePredictionService {
     }
 
     const predictions = await this.enrichAll(data.predictions);
+
+    // Ảnh ngoài phân phối: top-1 không có ý nghĩa nên không trả về, tránh nơi
+    // gọi lỡ dùng nó để tra thuốc.
+    const top =
+      data.status === 'UNKNOWN_DISEASE' ? null : (predictions[0] ?? null);
+
     return {
+      // ml-service cũ (chưa có tầng OOD) không trả status -> coi như kết luận được.
+      status: data.status ?? 'KNOWN_DISEASE',
+      message: data.message ?? '',
       predictions,
-      top: predictions[0],
+      top,
+      ood: data.ood ?? null,
     };
   }
 

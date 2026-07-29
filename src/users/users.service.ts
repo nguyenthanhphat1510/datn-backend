@@ -110,6 +110,24 @@ export class UsersService {
     return this.usersRepository.findOne({ where: { googleId } });
   }
 
+  /**
+   * Tìm user theo HASH sha256 của token reset (xem AuthService.resetPassword).
+   * Token thô không bao giờ được lưu nên phải hash trước khi gọi hàm này.
+   */
+  async findByResetToken(hashedToken: string): Promise<User | null> {
+    return this.usersRepository.findOne({
+      where: { resetPasswordToken: hashedToken },
+    });
+  }
+
+  /**
+   * Lưu trực tiếp entity đã sửa. Dùng cho các field nội bộ (token reset,
+   * password đã hash) — không đi qua update() vì hàm đó nhận UpdateUserDto.
+   */
+  async save(user: User): Promise<User> {
+    return this.usersRepository.save(user);
+  }
+
   async findOrCreateGoogleUser(data: {
     googleId: string;
     email: string;

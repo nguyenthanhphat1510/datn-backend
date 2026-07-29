@@ -7,10 +7,12 @@ import { AuthController } from './auth.controller';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { GoogleStrategy } from './strategies/google.strategy';
 import { UsersModule } from '../users/users.module';
+import { MailModule } from '../common/mail/mail.module';
 
 @Module({
   imports: [
     UsersModule,
+    MailModule, // Gửi mail đặt lại mật khẩu qua Brevo
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.registerAsync({
       imports: [ConfigModule],

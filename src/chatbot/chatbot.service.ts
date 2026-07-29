@@ -138,7 +138,10 @@ Ví dụ:
 
 Trả về JSON gồm: intent (1 trong 5 giá trị trên), confidence (0..1 độ chắc chắn), reason (1 câu tiếng Việt ngắn giải thích vì sao chọn nhóm này), mentionedDisease.
 
-mentionedDisease: nếu người dùng có NHẮC TÊN một bệnh/dịch hại cụ thể trên lúa thì ghi lại đúng tên đó ở dạng thường gặp (vd "khô vằn", "đạo ôn", "vàng lùn", "rầy nâu", "lem lép hạt"). KHÔNG suy đoán tên bệnh từ mô tả triệu chứng — chỉ lấy khi người dùng gọi thẳng TÊN. Nếu không nhắc tên bệnh nào thì để chuỗi rỗng "".`;
+mentionedDisease: nếu người dùng có NHẮC TÊN một BỆNH cụ thể trên lúa (do nấm/vi khuẩn/virus, vd "khô vằn", "đạo ôn", "vàng lùn", "bạc lá", "lem lép hạt", "đốm nâu") thì ghi lại đúng tên đó ở dạng thường gặp.
+- CHỈ lấy tên BỆNH. KHÔNG ghi các loài DỊCH HẠI là côn trùng/động vật/cỏ (sâu, rầy, ốc, bọ trĩ, nhện, chuột, cỏ dại...) vào đây — với các loài này để chuỗi rỗng "" (cửa hàng có bán thuốc trị nên cứ để nhánh sản phẩm tự tìm).
+- KHÔNG suy đoán tên bệnh từ mô tả triệu chứng — chỉ lấy khi người dùng gọi thẳng TÊN.
+- Nếu không nhắc tên bệnh nào thì để chuỗi rỗng "".`;
 
 // Hướng dẫn Gemini diễn đạt câu trả lời chẩn đoán bệnh (nhánh trieu_chung).
 // Chỉ được dùng dữ liệu bệnh trong context (RAG), không bịa thêm.
@@ -152,8 +155,8 @@ Yêu cầu:
 - Nếu khớp: trả lời ngắn gọn, thân thiện bằng tiếng Việt: nêu tên bệnh nghi ngờ và mô tả/đặc điểm nhận biết ngắn gọn.
 - TUYỆT ĐỐI KHÔNG liệt kê tên thuốc hay giá tiền trong câu trả lời. Nếu context cho biết CÓ thuốc gợi ý, chỉ cần kết bằng câu mời người dùng tham khảo các sản phẩm gợi ý hiển thị bên dưới.
 - TUYỆT ĐỐI KHÔNG bảo người dùng liên hệ nhân viên, gọi hotline, nhắn fanpage hay tới cửa hàng. Bạn là kênh hỗ trợ duy nhất — nếu cần thêm thông tin thì hãy TỰ HỎI người dùng.
-- Kết thúc bằng lời mời người dùng hỏi tiếp mình về bệnh hoặc cách phòng trị (chỉ khi tự nhiên, không gượng).
-- Văn phong tự nhiên, không dùng JSON, không markdown phức tạp. Tối đa khoảng 4-6 câu.`;
+- KẾT THÚC ngay sau khi nêu bệnh (và câu mời tham khảo sản phẩm nếu có). KHÔNG thêm câu dẫn dắt "nếu cần thêm thông tin... đừng ngần ngại hỏi mình", KHÔNG mời hỏi tiếp — người dùng tự hỏi khi cần.
+- Văn phong tự nhiên, không dùng JSON, không markdown phức tạp. Tối đa khoảng 3-4 câu.`;
 
 // Hướng dẫn Gemini trả lời câu hỏi kỹ thuật canh tác (nhánh ky_thuat) DỰA TRÊN
 // các đoạn tài liệu lấy được qua vector search (RAG). Chỉ dùng dữ liệu trong
@@ -248,6 +251,36 @@ function diseaseAliases(d: Disease): string[] {
   const outsideParens = (d.name ?? '').replace(/\([^)]*\)/g, '');
   out.push(normalizeDiseaseText(outsideParens));
   return out.filter((s) => s.length > 0);
+}
+
+// Dịch hại (không phải bệnh trong 5 bản ghi DB) mà cửa hàng CÓ bán thuốc trị.
+// Câu hỏi thuốc nhắc các từ này được coi là hợp lệ và cho đi thẳng vào vector
+// search sản phẩm, KHÔNG bị cổng "chỉ 5 bệnh mới lọt" chặn — vì đây là dịch hại
+// có thật, không phải bệnh bịa. Từ đã ở dạng normalize (không dấu, viết thường).
+// Thêm dịch hại mới ở đây khi kho thuốc mở rộng.
+const PEST_KEYWORDS = [
+  'sau', // sâu (cuốn lá, đục thân, keo...)
+  'sau cuon la',
+  'sau duc than',
+  'sau keo',
+  'oc', // ốc bươu vàng
+  'oc buou',
+  'oc buou vang',
+  'ray', // rầy nâu, rầy lưng trắng
+  'ray nau',
+  'ray lung trang',
+  'bo tri',
+  'nhen',
+  'nhen gie',
+  'co dai', // cỏ dại (thuốc trừ cỏ)
+  'tuyen trung',
+];
+
+// Câu hỏi thuốc có nhắc dịch hại hợp lệ (sâu/ốc/rầy...) không. Dùng để cho các
+// câu này đi thẳng vào nhánh sản phẩm thay vì bị chặn như bệnh ngoài DB.
+function mentionsKnownPest(text: string): boolean {
+  const norm = normalize(text);
+  return PEST_KEYWORDS.some((kw) => norm.includes(kw));
 }
 
 // Luật từ khóa, xét theo THỨ TỰ trong mảng (trên xuống) — luật đầu khớp sẽ thắng.
@@ -494,8 +527,13 @@ export class ChatbotService {
     // — đều rơi vào nhánh không khớp và được đẩy sang Gemini, nên không cần liệt kê
     // trước danh sách bệnh ngoài DB (thứ vốn không thể liệt kê đủ).
     if (ruleIntent === 'san_pham' && lastUser) {
-      const inDb = await this.findDiseaseInText(lastUser);
-      if (!inDb) ruleIntent = null;
+      // Dịch hại có thật cửa hàng bán thuốc (sâu/ốc/rầy...) → GIỮ đường tắt: đây
+      // không phải bệnh bịa, cứ để vector search tìm thuốc phù hợp. Chỉ khi câu
+      // KHÔNG nhắc dịch hại hợp lệ mới cần kiểm tra tên bệnh có trong DB không.
+      if (!mentionsKnownPest(lastUser)) {
+        const inDb = await this.findDiseaseInText(lastUser);
+        if (!inDb) ruleIntent = null;
+      }
     }
 
     if (ruleIntent) {
@@ -661,15 +699,14 @@ export class ChatbotService {
       .filter((p) => p.disease)
       .slice(0, DISEASE_CHOICE_LIMIT);
 
-    const names = known.map((p) => `**${p.disease!.name}**`);
-    const intro =
-      names.length >= 2
-        ? `Mình chưa dám kết luận chắc chắn. Ảnh có một số đặc điểm gần với ${names.slice(0, -1).join(', ')} hoặc ${names[names.length - 1]}.`
-        : names.length === 1
-          ? `Mình chưa dám kết luận chắc chắn. Ảnh có một số đặc điểm giống ${names[0]}, nhưng chưa đủ rõ để khẳng định.`
-          : 'Mình chưa dám kết luận chắc chắn về bệnh trong ảnh này.';
-
     const choices = this.toDiseaseChoices(known.map((p) => p.disease!));
+
+    // KHÔNG liệt kê tên bệnh trong câu intro: các bệnh nghi ngờ đã hiện thành thẻ
+    // chọn (kèm đặc trưng để đối chiếu) ngay bên dưới. Nêu tên ở đây vừa thừa vừa
+    // dễ khiến người dùng bấm ngay bệnh đầu thay vì đối chiếu ruộng thật.
+    const intro = choices.length
+      ? 'Mình chưa dám kết luận chắc chắn. Ảnh có một số đặc điểm gần với các bệnh dưới đây.'
+      : 'Mình chưa dám kết luận chắc chắn về bệnh trong ảnh này.';
 
     const ask = choices.length
       ? 'Bạn xem vết bệnh trên ruộng nhà mình giống mô tả nào nhất rồi chọn giúp mình nhé. ' +
@@ -1342,7 +1379,10 @@ ${medsHint}`;
     // Bệnh là tập HỮU HẠN (5 bản ghi) nên đối chiếu tất định được — chắc chắn hơn
     // mọi ngưỡng xác suất. Chỉ chặn khi người dùng gọi TÊN bệnh; hỏi thuốc theo
     // tên sản phẩm hay công dụng chung vẫn đi đường vector search như cũ.
-    if (mentionedDisease) {
+    // Dịch hại có thật cửa hàng bán thuốc (sâu/ốc/rầy...) không nằm trong 5 bệnh
+    // DB nhưng vẫn có thuốc trị → BỎ QUA cổng kiểm tra bệnh, cho vector search tìm
+    // thuốc. Cổng dưới chỉ để chặn TÊN BỆNH bịa/ngoài DB khỏi bị kê thuốc bừa.
+    if (mentionedDisease && !mentionsKnownPest(mentionedDisease)) {
       // Lỗi DB → coi như không kiểm tra được và để luồng cũ chạy tiếp: chặn oan vì
       // sự cố hạ tầng làm hỏng tính năng cho cả câu hỏi hợp lệ.
       let known: Disease | null = null;

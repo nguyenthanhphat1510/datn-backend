@@ -34,6 +34,14 @@ export class User {
   @Column({ nullable: true })
   fullName: string;
 
+  // Quên mật khẩu: lưu HASH sha256 của token, KHÔNG lưu token thô. Nếu DB bị lộ,
+  // hash không đảo ngược được nên không dựng lại được link reset.
+  @Column({ nullable: true })
+  resetPasswordToken: string;
+
+  @Column({ nullable: true })
+  resetPasswordExpires: Date;
+
   @Column({ type: 'enum', enum: UserRole, default: UserRole.USER })
   role: UserRole;
 

@@ -20,6 +20,8 @@ import {
 import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
+import { ForgotPasswordDto } from './dto/forgot-password.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
 import { Public } from './decorators/public.decorator';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
@@ -91,6 +93,69 @@ export class AuthController {
   @ApiResponse({ status: 401, description: 'Email hoặc mật khẩu không đúng' })
   async login(@Body() loginDto: LoginDto) {
     return this.authService.login(loginDto);
+  }
+
+  /**
+   * POST /auth/forgot-password
+   * Gửi email chứa link đặt lại mật khẩu.
+   * Luôn trả 200 với message giống nhau dù email có tồn tại hay không.
+   */
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  @Post('forgot-password')
+  @ApiOperation({ summary: 'Yêu cầu gửi email đặt lại mật khẩu' })
+  @ApiBody({ type: ForgotPasswordDto })
+  @ApiResponse({
+    status: 200,
+    description:
+      'Luôn trả về message chung — không tiết lộ email có tồn tại hay không',
+    schema: {
+      example: {
+        message:
+          'Nếu email tồn tại trong hệ thống, chúng tôi đã gửi link đặt lại mật khẩu. Vui lòng kiểm tra hộp thư.',
+      },
+    },
+  })
+  @ApiResponse({ status: 400, description: 'Email không hợp lệ' })
+  async forgotPassword(@Body() forgotPasswordDto: ForgotPasswordDto) {
+    return this.authService.forgotPassword(forgotPasswordDto.email);
+  }
+
+  /**
+   * POST /auth/reset-password
+   * Đặt mật khẩu mới bằng token lấy từ link trong email. Token dùng một lần.
+   */
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  @Post('reset-password')
+  @ApiOperation({ summary: 'Đặt lại mật khẩu bằng token từ email' })
+  @ApiBody({ type: ResetPasswordDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Đặt lại thành công, trả về user và access_token mới',
+    schema: {
+      example: {
+        message: 'Đặt lại mật khẩu thành công',
+        user: {
+          id: '663f1a2b4c5d6e7f8a9b0c1d',
+          email: 'user@example.com',
+          fullName: 'Nguyễn Văn A',
+          role: 'user',
+          isActive: true,
+        },
+        access_token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
+      },
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Token không hợp lệ, đã dùng hoặc đã hết hạn',
+  })
+  async resetPassword(@Body() resetPasswordDto: ResetPasswordDto) {
+    return this.authService.resetPassword(
+      resetPasswordDto.token,
+      resetPasswordDto.newPassword,
+    );
   }
 
   /**

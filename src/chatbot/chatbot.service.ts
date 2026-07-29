@@ -836,7 +836,14 @@ export class ChatbotService {
     }
     if (!lastUser) return {};
     if (intent === 'trieu_chung') {
-      const diag = await this.handleTrieuChung(lastUser, mentionedDisease);
+      // Gộp câu trước + câu sau: nếu hội thoại có nhiều lượt (vd người dùng tả
+      // "lá đốm nâu" rồi bổ sung "hình thoi", hoặc bấm nút chọn đặc điểm ở lượt
+      // trước), viết lại thành MỘT câu mô tả độc lập gộp đủ ngữ cảnh để vector
+      // search không bị mù ngữ cảnh câu nối tiếp. Lượt đầu (chỉ 1 tin) thì
+      // buildRetrievalText trả nguyên câu, khỏi tốn request Gemini.
+      const retrievalText =
+        (await this.buildRetrievalText(messages, lastUser)) ?? lastUser;
+      const diag = await this.handleTrieuChung(retrievalText, mentionedDisease);
       return {
         reply: diag.reply,
         products: diag.products,

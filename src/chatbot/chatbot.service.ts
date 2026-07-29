@@ -283,6 +283,172 @@ function mentionsKnownPest(text: string): boolean {
   return PEST_KEYWORDS.some((kw) => norm.includes(kw));
 }
 
+// 4 CHIỀU đặc trưng của một mô tả bệnh lúa (khớp Disease.keyFeatures). Dùng để
+// biết mô tả của người dùng đã nhắc chiều nào, còn thiếu chiều nào — từ đó chọn
+// chiều để hỏi lại. Thứ tự trong mảng cũng là THỨ TỰ ƯU TIÊN khi hai chiều cùng
+// phân biệt được ứng viên ngang nhau: hình dạng phân biệt bệnh lúa tốt nhất,
+// giai đoạn kém nhất (hay chồng lấn giữa các bệnh).
+export const FEATURE_DIMS = [
+  'hinhDang',
+  'mauSac',
+  'viTri',
+  'giaiDoan',
+] as const;
+export type FeatureDim = (typeof FEATURE_DIMS)[number];
+
+// Từ khóa nhận diện mỗi chiều trong câu mô tả tự do (đã normalize: không dấu,
+// viết thường). Lấy từ các giá trị keyFeatures thật của 5 bệnh + gợi ý trong
+// askMoreSymptomsReply. Dò được chiều nào = người dùng đã cung cấp chiều đó.
+const FEATURE_KEYWORDS: Record<FeatureDim, string[]> = {
+  viTri: [
+    'phien la',
+    'la lua',
+    ' la ', // "trên lá" (có khoảng trắng để không bắt nhầm "lá" trong từ khác)
+    'mep la',
+    'chop la',
+    'ria la',
+    'be la',
+    ' be ',
+    'co bong',
+    'co gie',
+    'than',
+    'hat',
+    'vo hat',
+    'bong lua',
+  ],
+  hinhDang: [
+    'hinh thoi',
+    'mat en',
+    'bau duc',
+    'hat vung',
+    'tron',
+    'soc',
+    'giot dau',
+    'mang',
+    'loang',
+    'vet keo dai',
+    'cham nho',
+  ],
+  mauSac: [
+    'nau',
+    'xam',
+    'vang',
+    'den',
+    'trang',
+    'bac',
+    'tham',
+    'quang vang',
+    'vien nau',
+  ],
+  giaiDoan: [
+    'ma',
+    'de nhanh',
+    'dung cai',
+    'lam dong',
+    'phan hoa dong',
+    'dong gia',
+    'tro',
+    'tro bong',
+    'ngam sua',
+    'chin',
+    'chac',
+  ],
+};
+
+// Dò trong câu mô tả tự do người dùng đã nhắc tới những CHIỀU nào. Trả về tập
+// chiều đã có. Dùng làm fallback khi câu vào nhánh trieu_chung qua LUẬT TỪ KHÓA
+// (không qua Gemini classify nên không có featuresInText). Thuần từ khóa → 0 token.
+function doChieuDaCo(text: string): Set<FeatureDim> {
+  const norm = ` ${normalize(text)} `; // đệm khoảng trắng để bắt được ' la '/' be '
+  const found = new Set<FeatureDim>();
+  for (const dim of FEATURE_DIMS) {
+    if (FEATURE_KEYWORDS[dim].some((kw) => norm.includes(kw))) {
+      found.add(dim);
+    }
+  }
+  return found;
+}
+
+// Câu hỏi cố định cho mỗi chiều — HARDCODE, không gọi LLM sinh nên 0 token.
+// Nút chọn (options) được sinh động từ giá trị keyFeatures của các bệnh ứng
+// viên, không cố định ở đây.
+const CHIEU_HOI: Record<FeatureDim, string> = {
+  hinhDang: 'Vết bệnh có hình dạng gần giống mô tả nào nhất?',
+  mauSac: 'Vết bệnh có màu sắc như thế nào?',
+  viTri: 'Vết bệnh xuất hiện chủ yếu ở đâu?',
+  giaiDoan: 'Lúa đang ở giai đoạn sinh trưởng nào?',
+};
+
+// Rút gọn giá trị keyFeatures dài thành nhãn nút ngắn gọn (giữ vế đầu trước dấu
+// phẩy/gạch chéo). Vd "nâu, giữa xám trắng" → "nâu"; "hình thoi / mắt én" →
+// "hình thoi". Giữ value ĐẦY ĐỦ để khi gộp vào câu vẫn đủ đặc trưng cho search.
+function shortLabel(value: string): string {
+  const head = value.split(/[,/(]/)[0].trim();
+  return head.length > 0 ? head : value.trim();
+}
+
+// Chọn CHIỀU tốt nhất để hỏi lại trong số các chiều còn thiếu.
+//
+// Nguyên tắc (mục 20 tài liệu, cài bằng keyFeatures thay vì bảng câu hỏi): hỏi
+// chiều mà các bệnh ứng viên ĐANG KHÁC nhau nhiều nhất — trả lời chiều đó sẽ
+// loại được nhiều ứng viên nhất. Chiều mà mọi ứng viên giống hệt thì hỏi vô ích.
+//
+// Cách đo: với mỗi chiều thiếu, đếm số giá trị DISTINCT của chiều đó trong
+// candidates. distinct >= 2 → phân biệt được → ứng viên; distinct <= 1 → bỏ.
+// Hòa nhau thì theo THỨ TỰ trong FEATURE_DIMS (hình dạng ưu tiên nhất).
+//
+// Trả null khi KHÔNG còn chiều nào phân biệt được (mọi chiều thiếu đều đồng nhất
+// giữa các ứng viên) — nơi gọi sẽ chuyển sang bung thẻ bệnh (phương án cuối).
+function chonChieuHoi(
+  chieuThieu: FeatureDim[],
+  candidates: Disease[],
+): {
+  chieu: FeatureDim;
+  question: string;
+  options: { label: string; value: string }[];
+} | null {
+  // Chỉ xét TOP các bệnh gần nhất (candidates đã sắp theo score giảm dần) để nút
+  // chọn không quá dài khi mô tả nghèo trả về nhiều ứng viên. Dùng chung mốc với
+  // thẻ bệnh (DISEASE_CHOICE_LIMIT = 3).
+  const topCandidates = candidates.slice(0, DISEASE_CHOICE_LIMIT);
+
+  let best: { chieu: FeatureDim; distinct: number; values: string[] } | null =
+    null;
+
+  for (const chieu of chieuThieu) {
+    // Gom giá trị chiều này của từng ứng viên (bỏ bệnh thiếu keyFeatures).
+    const raw = topCandidates
+      .map((d) => (d.keyFeatures?.[chieu] ?? '').trim())
+      .filter((v) => v.length > 0);
+
+    // Distinct theo dạng đã normalize để "hình thoi" và "Hình thoi" tính là một.
+    const seen = new Map<string, string>(); // normalize -> giá trị gốc đầu tiên
+    for (const v of raw) {
+      const key = normalize(v);
+      if (!seen.has(key)) seen.set(key, v);
+    }
+    const distinct = seen.size;
+    if (distinct < 2) continue; // chiều này mọi ứng viên giống nhau → bỏ
+
+    // FEATURE_DIMS đã sắp theo ưu tiên; vòng lặp gặp chiều ưu tiên cao trước nên
+    // chỉ nhận best mới khi distinct LỚN HƠN (không thay khi bằng → giữ ưu tiên).
+    if (!best || distinct > best.distinct) {
+      best = { chieu, distinct, values: [...seen.values()] };
+    }
+  }
+
+  if (!best) return null;
+
+  const options = best.values.map((v) => ({
+    label: shortLabel(v),
+    value: v,
+  }));
+  // Luôn có lối thoát khi người dùng không xác định được chiều này.
+  options.push({ label: 'Không rõ / bỏ qua', value: 'khong_ro' });
+
+  return { chieu: best.chieu, question: CHIEU_HOI[best.chieu], options };
+}
+
 // Luật từ khóa, xét theo THỨ TỰ trong mảng (trên xuống) — luật đầu khớp sẽ thắng.
 // Thứ tự được sắp để xử lý câu "chồng nhóm": ví dụ "lá đốm nâu, có thuốc nào trị"
 // vừa là triệu chứng vừa hỏi sản phẩm → san_pham đứng trước nên thắng (đúng ý định mua).
@@ -451,6 +617,18 @@ export interface DiseaseChoice {
   query: string;
 }
 
+/**
+ * Câu hỏi một CHIỀU triệu chứng còn thiếu, kèm các nút chọn — để chatbot hỏi nối
+ * tiếp khi mô tả chưa đủ đặc trưng để chốt bệnh. FE render options thành nút bấm;
+ * bấm nút nào thì gửi `value` của nút đó lên như một tin nhắn mới (được gộp với
+ * mô tả cũ ở khâu buildRetrievalText) để chẩn đoán lại.
+ */
+export interface FeatureQuestion {
+  chieu: string; // tên chiều (hinhDang/mauSac/viTri/giaiDoan) — để FE/log biết đang hỏi gì
+  question: string; // câu hỏi hiển thị
+  options: { label: string; value: string }[]; // nhãn hiển thị + giá trị gửi lên
+}
+
 export interface ChatResult {
   intent: Intent;
   confidence: number;
@@ -459,6 +637,9 @@ export interface ChatResult {
   source: 'rule' | 'gemini' | 'fallback';
   // Chỉ có ở nhánh trieu_chung khi chưa chốt được bệnh → mời người dùng chọn.
   diseaseChoices?: DiseaseChoice[];
+  // Chỉ có ở nhánh trieu_chung khi chưa chốt được nhưng CÒN chiều phân biệt để
+  // hỏi → hỏi nối tiếp một chiều thay vì bung thẻ bệnh ngay.
+  featureQuestion?: FeatureQuestion;
   // Chỉ có ở nhánh trieu_chung khi tìm được bệnh + có thuốc gợi ý.
   products?: ChatProduct[];
   // Chỉ có ở nhánh trieu_chung khi vector search tìm được bệnh trên ngưỡng.
@@ -557,6 +738,9 @@ export class ChatbotService {
         ...(branch.diseaseChoices?.length
           ? { diseaseChoices: branch.diseaseChoices }
           : {}),
+        ...(branch.featureQuestion
+          ? { featureQuestion: branch.featureQuestion }
+          : {}),
       };
     }
 
@@ -582,6 +766,9 @@ export class ChatbotService {
       ...(branch.sources?.length ? { sources: branch.sources } : {}),
       ...(branch.diseaseChoices?.length
         ? { diseaseChoices: branch.diseaseChoices }
+        : {}),
+      ...(branch.featureQuestion
+        ? { featureQuestion: branch.featureQuestion }
         : {}),
     };
   }
@@ -820,6 +1007,7 @@ export class ChatbotService {
     diagnosis?: Diagnosis;
     sources?: string[];
     diseaseChoices?: DiseaseChoice[];
+    featureQuestion?: FeatureQuestion;
   }> {
     // Nhánh khac (chào hỏi / ngoài phạm vi) không cần truy hồi → câu trả lời cố định.
     if (intent === 'khac') {
@@ -849,6 +1037,7 @@ export class ChatbotService {
         products: diag.products,
         diagnosis: diag.diagnosis,
         diseaseChoices: diag.diseaseChoices,
+        featureQuestion: diag.featureQuestion,
       };
     }
     if (intent === 'san_pham') {
@@ -1091,6 +1280,8 @@ export class ChatbotService {
     diagnosis?: Diagnosis;
     // Có khi chưa chốt được bệnh → mời người dùng chọn trong vài ứng viên.
     diseaseChoices?: DiseaseChoice[];
+    // Hoặc chưa chốt nhưng còn chiều phân biệt → hỏi nối tiếp một chiều.
+    featureQuestion?: FeatureQuestion;
   }> {
     // B0: người dùng gọi thẳng TÊN một bệnh không có trong DB → dừng luôn.
     //
@@ -1147,8 +1338,32 @@ export class ChatbotService {
       match.score - match.runnerUpScore < DISEASE_AMBIGUOUS_GAP;
 
     if (duoiNguong || moHo) {
-      // Thay vì chỉ trả text hỏi lại, đưa luôn các bệnh gần nhất kèm đặc trưng để
-      // người dùng tự đối chiếu với ruộng nhà mình rồi chọn.
+      // Chưa chốt được bệnh. TRƯỚC KHI bung thẻ bệnh (bắt người dùng tự đối chiếu),
+      // thử HỎI NỐI TIẾP một chiều triệu chứng còn thiếu — nông dân trả lời
+      // "vết màu gì?" dễ hơn nhiều so với tự chọn giữa 3 bệnh trông giống nhau.
+      //
+      // userText ở đây là câu ĐÃ GỘP (buildRetrievalText gộp mô tả gốc + các lần
+      // chọn chiều trước), nên dò chiều đã có trên nó là dò trên TOÀN BỘ thông tin
+      // đã thu thập qua các lượt — không cần lưu state riêng (stateless).
+      const daCo = doChieuDaCo(userText);
+      const chieuThieu = FEATURE_DIMS.filter((d) => !daCo.has(d));
+      const q = chonChieuHoi(chieuThieu, match.candidates);
+
+      if (q) {
+        // Còn chiều phân biệt được các ứng viên → hỏi chiều đó bằng nút chọn.
+        // Reply ngắn dẫn dắt; nút chọn render riêng ở FE từ featureQuestion.
+        return {
+          reply:
+            'Mô tả của bạn khá gần với vài bệnh nên mình cần hỏi thêm một ý để ' +
+            'chắc hơn. ' +
+            q.question,
+          products: [],
+          featureQuestion: q,
+        };
+      }
+
+      // Hết chiều phân biệt (mọi chiều thiếu đều đồng nhất giữa các ứng viên, hoặc
+      // đã hỏi hết) → quay về phương án cuối: bung thẻ bệnh để tự đối chiếu.
       return this.askWithDiseaseChoices(match.candidates);
     }
 

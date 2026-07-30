@@ -33,6 +33,7 @@ import { Order } from './orders/entities/order.entity';
 import { Address } from './addresses/entities/address.entity';
 import { Review } from './reviews/entities/review.entity';
 import { Disease } from './diseases/entities/disease.entity';
+import { DiseaseDimChunk } from './diseases/entities/disease-dim-chunk.entity';
 import { TechniqueChunk } from './techniques/entities/technique-chunk.entity';
 
 @Module({
@@ -59,6 +60,7 @@ import { TechniqueChunk } from './techniques/entities/technique-chunk.entity';
           Address,
           Review,
           Disease,
+          DiseaseDimChunk,
           TechniqueChunk,
         ],
         synchronize: true,          // Tự tạo collection. Tắt trong production!

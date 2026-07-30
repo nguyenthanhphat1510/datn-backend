@@ -10,6 +10,12 @@ import { ObjectId } from 'mongodb';
 import { GoogleGenAI, Type } from '@google/genai';
 import { ChatMessageDto } from './dto/chat.dto';
 import { Disease } from '../diseases/entities/disease.entity';
+import {
+  DiseaseDimChunk,
+  DIM_NAMES,
+  DIM_LABELS,
+  DimName,
+} from '../diseases/entities/disease-dim-chunk.entity';
 import { Product } from '../products/entities/product.entity';
 import {
   EmbeddingService,
@@ -61,6 +67,44 @@ const DISEASE_AMBIGUOUS_GAP = 0.015;
 // sách dài khiến người dùng ngại đọc.
 const DISEASE_CHOICE_LIMIT = 3;
 
+// ─── Chấm điểm theo CHIỀU triệu chứng (slot-filling) ───
+//
+// Bổ sung cho cách one-vector ở trên, KHÔNG thay thế. Lý do cần thêm: điểm cosine
+// của cả câu không phản ánh mô tả kỹ hay sơ — đo được "lúa bị đốm nâu" (0 triệu
+// chứng) đạt 0.9103, CAO HƠN "vết hình thoi tâm xám viền nâu" (chi tiết) 0.8899.
+// Đếm số CHIỀU người dùng đã tả thì đo được độ đầy đủ, độc lập với độ giống.
+//
+// Lý do KHÔNG thay thế one-vector: đo trên 13 ca, chấm theo chiều chỉ đạt 9/13 còn
+// one-vector 11/13. Chấm theo chiều thắng ở chỗ biết mô tả THIẾU gì để hỏi tiếp,
+// nhưng yếu ở chỗ chốt bệnh (slot ngắn kiểu "lá"/"nâu" bầu bừa). Nên chốt chỉ khi
+// CẢ HAI đồng ý — xem handleTrieuChung. Chi tiết: scripts/_measure-slots-v3.ts.
+
+// Ngưỡng để một chiều được tính là KHỚP với chunk của bệnh nào đó (thang Atlas).
+// Quét 0.78..0.90 trên 13 ca: 0.86 cho kết quả tốt nhất. Dưới mức này mảnh ngắn
+// khớp bừa vào mọi bệnh; trên mức này mảnh đúng nhưng ngắn ("lá") bị loại oan.
+const DIM_MATCH_MIN_SCORE = 0.86;
+
+// Số chiều tối thiểu phải cùng bầu một bệnh để coi là có căn cứ. 1 chiều là quá
+// mỏng: "lúa bị vàng" chỉ có mauSac mà vẫn ra một bệnh nào đó.
+const DIM_MIN_VOTES = 2;
+
+// Tỷ lệ phiếu tối thiểu của bệnh dẫn đầu (phiếu top / tổng phiếu). Dưới mức này là
+// các chiều bầu LỆCH NHAU — mỗi chiều một bệnh, tức mô tả đang mâu thuẫn hoặc
+// khớp lửng lơ giữa nhiều bệnh → phải hỏi lại, không chốt.
+const DIM_MIN_COVERAGE = 0.8;
+
+// Mảnh slot ngắn hơn mức này (tính theo số ký tự) KHÔNG được bỏ phiếu. Đo được
+// nguyên nhân chính làm chấm theo chiều sai: slot "lá" (2 ký tự) và "nâu" (3 ký tự)
+// bầu bừa — hai chuỗi ngắn thì embedding gần như chỉ so độ dài, không so nghĩa, nên
+// chunk ngắn nhất thắng mọi slot ngắn bất kể nội dung. Mảnh vẫn được LƯU (nó là
+// thông tin người dùng đã tả, dùng để biết chiều đó không cần hỏi lại nữa), chỉ
+// không tham gia bỏ phiếu.
+const DIM_MIN_SLOT_LEN = 5;
+
+// Số lượt hỏi thêm tối đa trong một ca chẩn đoán. Hết lượt mà vẫn chưa chốt được
+// thì bung thẻ bệnh cho người dùng tự đối chiếu — KHÔNG chốt bừa top-1.
+const MAX_DIAGNOSIS_TURNS = 3;
+
 // Ngưỡng cosine SÀN cho nhánh ky_thuat (tìm đoạn tài liệu kỹ thuật). Chunk tài
 // liệu dài thường khớp thấp hơn câu triệu chứng ngắn → đặt thấp hơn (0.7) để
 // không bỏ sót. Tinh chỉnh sau khi đo score thực tế (xem log vector search).
@@ -88,7 +132,9 @@ export const INTENTS = [
 ] as const;
 export type Intent = (typeof INTENTS)[number];
 
-// Map mỗi intent → câu thông báo debug (bước này các nhánh chưa xử lý thật).
+// Map mỗi intent → câu thông báo debug, chỉ dùng khi nhánh KHÔNG trả reply. Mọi
+// intent hiện đã có nhánh xử lý nên các chuỗi này gần như không còn xuất hiện —
+// giữ làm lưới an toàn để lỗi nhánh lộ ra rõ ràng thay vì trả reply rỗng.
 const INTENT_LABEL: Record<Intent, string> = {
   ky_thuat: '[intent=ky_thuat] Nhánh: Kỹ thuật canh tác lúa',
   trieu_chung: '[intent=trieu_chung] Nhánh: Chẩn đoán bệnh qua triệu chứng',
@@ -97,6 +143,49 @@ const INTENT_LABEL: Record<Intent, string> = {
   don_hang: '[intent=don_hang] Nhánh: Đơn hàng / giỏ hàng',
   khac: '[intent=khac] Nhánh: Chào hỏi / ngoài phạm vi',
 };
+
+/**
+ * Phần prompt dạy Gemini tách mô tả triệu chứng thành 5 CHIỀU. Ghép vào cả
+ * CLASSIFY_INSTRUCTION (đi cùng phân loại intent — 1 lần gọi, không tốn thêm) và
+ * prompt trích riêng TRICH_SLOT_INSTRUCTION (dùng khi câu vào nhánh qua LUẬT TỪ
+ * KHÓA nên không đi qua bước phân loại của Gemini).
+ *
+ * Đã đo: khâu trích này ỔN ĐỊNH. 3 lần chạy cùng câu ra slot giống hệt; 6/6 cách
+ * diễn đạt lệch ("mắt én" / "giống con mắt" / "thuôn hai đầu" / "hạt vừng") đều vào
+ * đúng hinhDang. Nên lo ngại "LLM không tất định" ở noiMoTaTrieuChung KHÔNG áp dụng
+ * cho việc trích slot — ở đó vấn đề là LLM VIẾT LẠI câu (làm lệch vector), còn ở
+ * đây nó chỉ TÁCH câu ra, giữ nguyên văn từ ngữ.
+ */
+const TRICH_SLOT_RULES = `slots: nếu người dùng MÔ TẢ dấu hiệu bệnh trên lúa, tách mô tả đó vào ĐÚNG 5 chiều dưới đây (không mô tả gì thì để cả 5 chuỗi rỗng ""):
+- viTri: vết bệnh nằm ở BỘ PHẬN nào (phiến lá, giữa lá, mép lá, chóp lá, bẹ lá, cổ bông, cổ gié, thân, vỏ hạt, rễ...). CHỈ vị trí, KHÔNG nói các vết nằm với nhau thế nào.
+- mauSac: màu vết bệnh, kể cả màu viền, màu tâm, quầng bao quanh, đường ranh giới.
+- hinhDang: hình dạng của MỘT vết (hình thoi, mắt én, bầu dục, hạt vừng, tròn, sọc, giọt dầu, mảng loang, vằn vện, chấm nhỏ...).
+- phanBo: CÁC VẾT NẰM VỚI NHAU THẾ NÀO và SỐ LƯỢNG — dính vào nhau/liên kết thành mảng, hay riêng lẻ tách rời rải rác; nhiều vết hay ít vết; lan liền một dải hay từng đốm.
+- dienTien: diễn biến theo THỜI GIAN và GIAI ĐOẠN LÚA (ban đầu ra sao rồi chuyển thành gì, lan nhanh hay chậm, giai đoạn mạ/đẻ nhánh/làm đòng/trỗ/chín, hệ quả như lá khô, bông lép).
+
+Quy tắc trích slots:
+- CHỈ ghi điều người dùng THỰC SỰ nói. TUYỆT ĐỐI KHÔNG suy diễn, không thêm thông tin.
+- KHÔNG nêu tên bệnh nào trong slots (tên bệnh đã có ở mentionedDisease).
+- Giữ NGUYÊN VĂN từ ngữ người dùng, chỉ tách ra chứ không diễn đạt lại.
+- Một thông tin chỉ vào ĐÚNG MỘT chiều phù hợp nhất, không lặp ở nhiều chiều.
+- Phân biệt hinhDang với phanBo: "vết hình thoi" là hinhDang; "nhiều vết liên kết lại" là phanBo.
+- Giai đoạn lúa ("lúa đang đẻ nhánh", "lúa mới trỗ") vào dienTien, KHÔNG vào viTri.
+- Người dùng nói không biết / không rõ về chiều đang được hỏi thì ghi đúng chữ "unknown" cho chiều đó.
+
+Ví dụ trích slots:
+"lá có vết hình thoi viền nâu, giữa xám trắng" → viTri "lá", mauSac "viền nâu, giữa xám trắng", hinhDang "hình thoi", phanBo "", dienTien ""
+"lá có rất nhiều đốm nâu nhỏ nằm rời nhau, xung quanh có quầng vàng" → viTri "lá", mauSac "nâu, quầng vàng", hinhDang "đốm nhỏ", phanBo "rất nhiều đốm nằm rời nhau", dienTien ""
+"mép lá cháy khô từ chóp vào, lúa đang trỗ" → viTri "mép lá, chóp lá", mauSac "", hinhDang "", phanBo "", dienTien "cháy khô từ chóp vào, lúa đang trỗ"`;
+
+/**
+ * Prompt trích slot ĐỘC LẬP — dùng khi câu vào nhánh trieu_chung qua LUẬT TỪ KHÓA
+ * (ruleClassify), tức không đi qua classifyIntent nên chưa có slot. Tốn thêm 1 lần
+ * generate, chỉ ở đúng các ca đó.
+ */
+const TRICH_SLOT_INSTRUCTION = `Bạn là bộ tách mô tả triệu chứng bệnh lúa thành dữ liệu có cấu trúc.
+Đọc mô tả của người dùng và tách thông tin vào đúng 5 chiều.
+
+${TRICH_SLOT_RULES}`;
 
 // Hướng dẫn Gemini phân loại câu hỏi vào đúng 1 trong 6 nhóm.
 const CLASSIFY_INSTRUCTION = `Bạn là bộ phân loại ý định (intent) cho chatbot nông nghiệp TP Agri (chuyên về cây lúa).
@@ -141,7 +230,9 @@ Trả về JSON gồm: intent (1 trong 5 giá trị trên), confidence (0..1 đ�
 mentionedDisease: nếu người dùng có NHẮC TÊN một BỆNH cụ thể trên lúa (do nấm/vi khuẩn/virus, vd "khô vằn", "đạo ôn", "vàng lùn", "bạc lá", "lem lép hạt", "đốm nâu") thì ghi lại đúng tên đó ở dạng thường gặp.
 - CHỈ lấy tên BỆNH. KHÔNG ghi các loài DỊCH HẠI là côn trùng/động vật/cỏ (sâu, rầy, ốc, bọ trĩ, nhện, chuột, cỏ dại...) vào đây — với các loài này để chuỗi rỗng "" (cửa hàng có bán thuốc trị nên cứ để nhánh sản phẩm tự tìm).
 - KHÔNG suy đoán tên bệnh từ mô tả triệu chứng — chỉ lấy khi người dùng gọi thẳng TÊN.
-- Nếu không nhắc tên bệnh nào thì để chuỗi rỗng "".`;
+- Nếu không nhắc tên bệnh nào thì để chuỗi rỗng "".
+
+${TRICH_SLOT_RULES}`;
 
 // Hướng dẫn Gemini diễn đạt câu trả lời chẩn đoán bệnh (nhánh trieu_chung).
 // Chỉ được dùng dữ liệu bệnh trong context (RAG), không bịa thêm.
@@ -276,6 +367,22 @@ const PEST_KEYWORDS = [
   'tuyen trung',
 ];
 
+// Nhánh don_hang gộp cả GIỎ HÀNG lẫn ĐƠN HÀNG, nhưng thao tác hướng dẫn khác hẳn
+// nhau (thêm giỏ / mua hàng vs tra trạng thái đơn đã đặt). Các từ này để tách ra.
+// Đã ở dạng normalize (không dấu, viết thường).
+const CART_KEYWORDS = [
+  'gio hang',
+  'them vao gio',
+  'bo vao gio',
+  'cho vao gio',
+  'them gio',
+  'dat mua',
+  'mua cai nay',
+  'mua san pham',
+  'chot don', // "chốt đơn giúp mình" — ý định mua, chưa phải đơn đã đặt
+  'thanh toan',
+];
+
 // Câu hỏi thuốc có nhắc dịch hại hợp lệ (sâu/ốc/rầy...) không. Dùng để cho các
 // câu này đi thẳng vào nhánh sản phẩm thay vì bị chặn như bệnh ngoài DB.
 function mentionsKnownPest(text: string): boolean {
@@ -283,11 +390,30 @@ function mentionsKnownPest(text: string): boolean {
   return PEST_KEYWORDS.some((kw) => norm.includes(kw));
 }
 
-// 4 CHIỀU đặc trưng của một mô tả bệnh lúa (khớp Disease.keyFeatures). Dùng để
-// biết mô tả của người dùng đã nhắc chiều nào, còn thiếu chiều nào — từ đó chọn
-// chiều để hỏi lại. Thứ tự trong mảng cũng là THỨ TỰ ƯU TIÊN khi hai chiều cùng
-// phân biệt được ứng viên ngang nhau: hình dạng phân biệt bệnh lúa tốt nhất,
-// giai đoạn kém nhất (hay chồng lấn giữa các bệnh).
+// Người dùng có THẬT SỰ gõ tên bệnh này trong câu không?
+//
+// Prompt phân loại đã cấm Gemini suy tên bệnh từ mô tả triệu chứng, nhưng nó VẪN
+// suy khi mô tả đủ đặc trưng: câu "các đốm vằn loang lổ như da hổ trên bẹ lá,
+// chuyển dần từ xám xanh sang xám trắng, có viền nâu" — không có chữ nào là tên
+// bệnh — vẫn cho mentionedDisease = "khô vằn". Người dùng đang TẢ TRIỆU CHỨNG,
+// đáng lẽ đi vector search, nhưng lại kích hoạt cổng chặn "bệnh chưa có trong DB"
+// và bị từ chối thẳng.
+//
+// Dặn trong prompt là không đủ — phải đối chiếu bằng code. So khớp chuỗi đã
+// normalize (bỏ dấu) nên bắt được cả khi người dùng gõ không dấu.
+function userThucSuGoiTenBenh(userText: string, tenBenh: string): boolean {
+  const ten = normalizeDiseaseText(tenBenh);
+  if (!ten) return false;
+  return normalizeDiseaseText(userText).includes(ten);
+}
+
+// 4 CHIỀU của Disease.keyFeatures — dữ liệu HIỂN THỊ trên thẻ bệnh
+// (toDiseaseChoices) và tham số của chonChieuHoi (code giữ để tham khảo, không gọi).
+//
+// ⚠️ ĐỪNG nhầm với DIM_NAMES (5 chiều: viTri/mauSac/hinhDang/phanBo/dienTien) —
+// đó là các chiều dùng để CHẤM ĐIỂM slot-filling, sinh từ disease_dim_chunks. Việc
+// dò chiều bằng từ khóa trên câu mô tả đã BỎ: slot do LLM trích chính xác hơn nhiều
+// (từ khóa "tron" bắt nhầm "vết tròn" trong "không tròn", "ma" bắt nhầm "màu"...).
 export const FEATURE_DIMS = [
   'hinhDang',
   'mauSac',
@@ -296,77 +422,201 @@ export const FEATURE_DIMS = [
 ] as const;
 export type FeatureDim = (typeof FEATURE_DIMS)[number];
 
-// Từ khóa nhận diện mỗi chiều trong câu mô tả tự do (đã normalize: không dấu,
-// viết thường). Lấy từ các giá trị keyFeatures thật của 5 bệnh + gợi ý trong
-// askMoreSymptomsReply. Dò được chiều nào = người dùng đã cung cấp chiều đó.
-const FEATURE_KEYWORDS: Record<FeatureDim, string[]> = {
-  viTri: [
-    'phien la',
-    'la lua',
-    ' la ', // "trên lá" (có khoảng trắng để không bắt nhầm "lá" trong từ khác)
-    'mep la',
-    'chop la',
-    'ria la',
-    'be la',
-    ' be ',
-    'co bong',
-    'co gie',
-    'than',
-    'hat',
-    'vo hat',
-    'bong lua',
-  ],
-  hinhDang: [
-    'hinh thoi',
-    'mat en',
-    'bau duc',
-    'hat vung',
-    'tron',
-    'soc',
-    'giot dau',
-    'mang',
-    'loang',
-    'vet keo dai',
-    'cham nho',
-  ],
-  mauSac: [
-    'nau',
-    'xam',
-    'vang',
-    'den',
-    'trang',
-    'bac',
-    'tham',
-    'quang vang',
-    'vien nau',
-  ],
-  giaiDoan: [
-    'ma',
-    'de nhanh',
-    'dung cai',
-    'lam dong',
-    'phan hoa dong',
-    'dong gia',
-    'tro',
-    'tro bong',
-    'ngam sua',
-    'chin',
-    'chac',
-  ],
+// Dấu nhận biết một reply là lượt HỎI THÊM TRIỆU CHỨNG. Nhúng vào chính câu hỏi
+// (người dùng đọc thấy tự nhiên, không phải token lạ) để lượt sau quét messages[]
+// là biết ĐÃ hỏi thêm một lần rồi — không cần lưu state, giữ nguyên stateless.
+const DAU_DA_HOI_THEM = 'Bạn tả thêm giúp mình';
+
+// ĐẾM số lượt đã hỏi thêm triệu chứng trong ca hiện tại. Quyết định còn được hỏi
+// tiếp hay phải bung thẻ bệnh (hết MAX_DIAGNOSIS_TURNS lượt mà chưa chốt được).
+//
+// Đếm thay vì chỉ trả true/false như trước: slot-filling hỏi nhiều lượt, mỗi lượt
+// nhắm một chiều khác nhau, nên cần biết đã hỏi BAO NHIÊU lần chứ không chỉ "đã
+// hỏi chưa".
+function demLuotHoiThem(messages: ChatMessageDto[]): number {
+  return messagesTrongCaHienTai(messages).filter(
+    (m) => m.role === 'assistant' && m.content.includes(DAU_DA_HOI_THEM),
+  ).length;
+}
+
+// Gợi ý hỏi cho từng chiều của slot-filling (5 chiều). Nêu ví dụ CÓ THẬT trong
+// symptoms của DB để người dùng tả trúng từ khóa, tăng khả năng khớp đúng bệnh ở
+// lượt sau. Xem scripts/_dump-symptoms.ts.
+const GOI_Y_SLOT: Record<DimName, string> = {
+  viTri:
+    '• Vết bệnh nằm ở đâu — giữa phiến lá, mép/chóp lá, bẹ lá, cổ bông, hay trên vỏ hạt?',
+  mauSac:
+    '• Màu sắc vết bệnh — nâu, xám tro, vàng, hay khô bạc trắng? Vết có viền hoặc ' +
+    'quầng vàng bao quanh không?',
+  hinhDang:
+    '• Hình dạng một vết — đốm hình thoi (mắt én), đốm bầu dục như hạt vừng, ' +
+    'sọc dài như giọt dầu, hay mảng loang?',
+  phanBo:
+    '• Các vết nằm thế nào — dính liền nhau thành mảng lớn, hay rời rạc tách nhau? ' +
+    'Trên một lá có nhiều vết hay chỉ vài vết?',
+  dienTien:
+    '• Bệnh diễn biến ra sao — lúc đầu thế nào rồi chuyển thành gì, lan nhanh hay ' +
+    'chậm? Lúa đang ở giai đoạn nào (mạ, đẻ nhánh, làm đòng, trỗ, chín)?',
 };
 
-// Dò trong câu mô tả tự do người dùng đã nhắc tới những CHIỀU nào. Trả về tập
-// chiều đã có. Dùng làm fallback khi câu vào nhánh trieu_chung qua LUẬT TỪ KHÓA
-// (không qua Gemini classify nên không có featuresInText). Thuần từ khóa → 0 token.
-function doChieuDaCo(text: string): Set<FeatureDim> {
-  const norm = ` ${normalize(text)} `; // đệm khoảng trắng để bắt được ' la '/' be '
-  const found = new Set<FeatureDim>();
-  for (const dim of FEATURE_DIMS) {
-    if (FEATURE_KEYWORDS[dim].some((kw) => norm.includes(kw))) {
-      found.add(dim);
+// Cắt lịch sử hội thoại về CA CHẨN ĐOÁN HIỆN TẠI: chỉ giữ các tin SAU lần bot
+// chốt được bệnh gần nhất (tin assistant có daChotBenh do FE gửi kèm).
+//
+// Vì sao cần: chốt được bệnh là ca đó kết thúc. Nếu vẫn gộp mô tả cũ vào lượt sau
+// thì (a) người dùng gõ lại đúng câu mô tả nghèo ban đầu vẫn ra bệnh cũ — trong
+// khi câu đó một mình không đủ căn cứ chốt; (b) nặng hơn, họ tả một bệnh KHÁC trên
+// ruộng khác nhưng bị mô tả cũ kéo về bệnh đã chốt → chẩn đoán sai.
+//
+// Không có tin nào đã chốt bệnh → trả nguyên mảng (cả hội thoại là một ca).
+function messagesTrongCaHienTai(messages: ChatMessageDto[]): ChatMessageDto[] {
+  let cat = -1;
+  for (let i = messages.length - 1; i >= 0; i--) {
+    if (messages[i].role === 'assistant' && messages[i].daChotBenh) {
+      cat = i;
+      break;
     }
   }
-  return found;
+  return cat === -1 ? messages : messages.slice(cat + 1);
+}
+
+/**
+ * Độ giống giữa hai vector, quy về ĐÚNG THANG mà Atlas Vector Search trả về.
+ *
+ * ⚠️ Atlas trả `vectorSearchScore` = (1 + cosine) / 2, KHÔNG phải cosine thô. Kiểm
+ * chứng: câu cho cosine thô 0.738 thì $vectorSearch trả 0.869 = (1+0.738)/2. Hàm này
+ * quy đổi để mọi ngưỡng trong file (VECTOR_MIN_SCORE, DIM_MATCH_MIN_SCORE) dùng CÙNG
+ * MỘT thang — trước đây từng đo lệch thang và rút ra kết luận sai về ngưỡng.
+ *
+ * Cả hai vector đều đã L2-normalize (EmbeddingService.normalize) nên dot product
+ * chính là cosine.
+ */
+function cosineToAtlasScore(a: number[], b: number[]): number {
+  let dot = 0;
+  for (let i = 0; i < a.length; i++) dot += a[i] * b[i];
+  return (1 + dot) / 2;
+}
+
+/**
+ * Đọc slot từ JSON do LLM trả về: chỉ nhận đúng 5 khóa của DIM_NAMES, ép về string,
+ * bỏ chiều rỗng. LLM có thể trả thiếu khóa, thêm khóa lạ, hoặc trả số/null — lọc ở
+ * đây để phần còn lại của luồng không phải phòng ngừa nữa.
+ */
+function docSlot(raw: unknown): SymptomSlots {
+  if (!raw || typeof raw !== 'object') return {};
+  const src = raw as Record<string, unknown>;
+  const ra: SymptomSlots = {};
+  for (const dim of DIM_NAMES) {
+    const v = src[dim];
+    if (typeof v !== 'string') continue;
+    const clean = v.trim().slice(0, 200); // khớp @MaxLength(200) của SymptomSlotsDto
+    if (clean) ra[dim] = clean;
+  }
+  return ra;
+}
+
+/**
+ * Slot của lượt gần nhất trong CA CHẨN ĐOÁN HIỆN TẠI.
+ *
+ * Stateless: backend không lưu phiên chẩn đoán. Mỗi lượt trả `slots` về cho FE, FE
+ * gửi lại nguyên vẹn trong messages[] — cùng cơ chế với `daChotBenh` và `intent`.
+ * Nhờ vậy lượt sau LLM chỉ cần trích chiều MỚI từ câu trả lời ngắn ("trắng bạc")
+ * mà không mất các chiều đã tả ở lượt trước.
+ */
+function slotDaThu(messages: ChatMessageDto[]): SymptomSlots {
+  const trongCa = messagesTrongCaHienTai(messages);
+  for (let i = trongCa.length - 1; i >= 0; i--) {
+    const m = trongCa[i];
+    if (m.role === 'assistant' && m.slots) return { ...m.slots };
+  }
+  return {};
+}
+
+/**
+ * Trộn slot mới vào slot đã có.
+ *
+ * Quy tắc: giá trị RỖNG không ghi đè chiều đã có. Mỗi lượt LLM chỉ thấy câu trả
+ * lời mới ("trắng bạc") nên các chiều khác sẽ về rỗng — ghi đè thì mất hết thông
+ * tin đã thu, vòng hỏi lặp vô tận.
+ *
+ * Giá trị MỚI KHÁC rỗng thì ghi đè giá trị cũ: người dùng có quyền sửa lại mô tả
+ * ("không phải vết tròn, tôi nhìn lại thấy hình thoi") và lần nói sau đáng tin hơn.
+ */
+function gopSlot(cu: SymptomSlots, moi: SymptomSlots): SymptomSlots {
+  const ra: SymptomSlots = { ...cu };
+  for (const dim of DIM_NAMES) {
+    const v = moi[dim]?.trim();
+    if (v) ra[dim] = v;
+  }
+  return ra;
+}
+
+/** Các chiều đã có nội dung (kể cả 'unknown' — người dùng đã trả lời là không rõ). */
+function chieuDaCoSlot(slots: SymptomSlots): DimName[] {
+  return DIM_NAMES.filter((d) => (slots[d] ?? '').trim().length > 0);
+}
+
+/** Gộp slot thành một câu để đưa vào vector search one-vector (lưới an toàn). */
+function slotThanhCau(slots: SymptomSlots): string {
+  return DIM_NAMES.map((d) => (slots[d] ?? '').trim())
+    // 'unknown' là đánh dấu nội bộ ("người dùng không rõ chiều này"), không phải
+    // mô tả — đưa vào câu tìm bệnh sẽ làm lệch vector.
+    .filter((v) => v.length > 0 && v !== 'unknown')
+    .join(', ');
+}
+
+// Gộp mô tả triệu chứng qua các lượt bằng cách NỐI THUẦN các tin của người dùng
+// trong ca hiện tại — không nhờ LLM viết lại.
+//
+// Vì sao không dùng Gemini (rewriteStandaloneQuery) cho nhánh này:
+//  - Embedding rất nhạy với TỪ NGỮ. Thẻ bệnh gửi lên câu ghép từ chính keyFeatures
+//    ("phiến lá, hình thoi / mắt én, nâu, giữa xám trắng" — xem toDiseaseChoices);
+//    Gemini viết lại thành "vết nâu xám ở lá" là vector đã lệch khỏi bệnh đó.
+//  - LLM không tất định: cùng mô tả, hai lần chạy ra hai câu khác nhau → không đo
+//    đạc được, và ngưỡng đã hiệu chỉnh (VECTOR_MIN_SCORE, DISEASE_AMBIGUOUS_GAP)
+//    mất ý nghĩa.
+//  - Nối thuần thì 0 token, 0 độ trễ.
+//
+// Nhánh so_sanh vẫn dùng Gemini: ở đó câu nối tiếp thật sự mất chủ thể ("loại nào
+// tốt hơn?") nên cần suy ra từ ngữ cảnh, không nối chuỗi mà thành câu được.
+//
+// CHỈ nối các tin thuộc nhánh trieu_chung (theo cờ intent FE gửi kèm). Người dùng
+// hay hỏi xen giữa: "lá lúa có đốm" → "thuốc này giá bao nhiêu" → "màu nâu ở mép
+// lá". Nối cả câu hỏi giá thuốc vào thì nó lọt vào vector tìm bệnh và làm lệch kết
+// quả. Tin CUỐI luôn được giữ vì chính nó là mô tả đang cần chẩn đoán.
+function noiMoTaTrieuChung(
+  messages: ChatMessageDto[],
+  lastUser: string,
+): string {
+  const trongCa = messagesTrongCaHienTai(messages);
+  // Tin cuối chưa có cờ intent (lượt này đang phân loại) → luôn nhận; các tin
+  // TRƯỚC phải đúng nhánh trieu_chung mới được gộp. Tin cũ thiếu cờ (client bản
+  // cũ) cũng nhận, để không mất ngữ cảnh so với hành vi trước đây.
+  const cuoiCung = trongCa.length - 1;
+  const cuaNguoiDung = trongCa
+    .filter(
+      (m, i) =>
+        m.role === 'user' &&
+        (i === cuoiCung || !m.intent || m.intent === 'trieu_chung'),
+    )
+    .map((m) => m.content.trim())
+    .filter((c) => c.length > 0);
+
+  // Tin cuối có thể chưa nằm trong messages (tùy nơi gọi) → bảo đảm luôn có mặt.
+  const last = lastUser.trim();
+  if (cuaNguoiDung[cuaNguoiDung.length - 1] !== last) cuaNguoiDung.push(last);
+
+  // Bỏ trùng lặp: người dùng gõ lại y hệt mô tả cũ thì không nhân đôi trong câu gộp
+  // (nhân đôi làm lệch vector so với lúc mô tả đó xuất hiện một lần).
+  const daCo = new Set<string>();
+  const gon = cuaNguoiDung.filter((c) => {
+    const key = normalize(c);
+    if (daCo.has(key)) return false;
+    daCo.add(key);
+    return true;
+  });
+
+  // Nối bằng dấu phẩy — giữ NGUYÊN VĂN từng mô tả, không thêm/sửa/xóa chữ nào.
+  return gon.join(', ');
 }
 
 // Câu hỏi cố định cho mỗi chiều — HARDCODE, không gọi LLM sinh nên 0 token.
@@ -399,7 +649,19 @@ function shortLabel(value: string): string {
 //
 // Trả null khi KHÔNG còn chiều nào phân biệt được (mọi chiều thiếu đều đồng nhất
 // giữa các ứng viên) — nơi gọi sẽ chuyển sang bung thẻ bệnh (phương án cuối).
-function chonChieuHoi(
+//
+// ⚠️ HIỆN KHÔNG CÒN ĐƯỢC GỌI — giữ lại để tham khảo, đừng bật lại nếu chưa đọc
+// hết đoạn này. Nút chọn chiều sinh ra lỗi GHÉP CHÉO: mỗi lượt nút đưa sẵn giá trị
+// keyFeatures nguyên văn của các bệnh ứng viên, nên người dùng có thể bấm "hình
+// thoi" (của Đạo ôn) ở lượt này rồi "vàng rồi trắng xám" (của Bạc lá) ở lượt sau.
+// Câu gộp thành một tổ hợp KHÔNG bệnh nào có, nhưng vector search vẫn chốt bừa vì
+// cosine luôn trả top-1 — đã đo 31/75 tổ hợp mâu thuẫn bị chốt sai và không tách
+// được bằng ngưỡng (xem askWithDiseaseChoices). Nay thay bằng hỏi thêm bằng CHỮ
+// (hoiThemTheoChieuThieu): người dùng tả bằng lời của mình thì không có giá trị
+// dựng sẵn của bệnh nào để mà ghép chéo.
+// export (dù không nơi nào import) để TS/ESLint không báo "declared but never
+// read" — đây là code giữ lại có chủ đích, không phải sót.
+export function chonChieuHoi(
   chieuThieu: FeatureDim[],
   candidates: Disease[],
 ): {
@@ -575,6 +837,16 @@ const KEYWORD_RULES: { intent: Intent; keywords: string[] }[] = [
   },
 ];
 
+/**
+ * Các CHIỀU triệu chứng đã thu được trong ca chẩn đoán. Khóa là tên chiều
+ * (DIM_NAMES), giá trị là nguyên văn mô tả của người dùng cho chiều đó.
+ *
+ * Giá trị đặc biệt 'unknown': người dùng đã được hỏi chiều này nhưng trả lời không
+ * biết. Phải LƯU thay vì để rỗng — để rỗng thì select_next_question lại chọn đúng
+ * chiều đó và hỏi lặp mãi.
+ */
+export type SymptomSlots = Partial<Record<DimName, string>>;
+
 // Thẻ sản phẩm thuốc gợi ý đính kèm câu trả lời chẩn đoán (nhánh trieu_chung).
 export interface ChatProduct {
   id: string;
@@ -640,6 +912,10 @@ export interface ChatResult {
   // Chỉ có ở nhánh trieu_chung khi chưa chốt được nhưng CÒN chiều phân biệt để
   // hỏi → hỏi nối tiếp một chiều thay vì bung thẻ bệnh ngay.
   featureQuestion?: FeatureQuestion;
+  // Chỉ có ở nhánh trieu_chung: các chiều triệu chứng đã thu tới lượt này. FE phải
+  // gửi lại nguyên vẹn ở lượt sau (xem ChatMessageDto.slots) — đây là cách giữ
+  // trạng thái slot-filling mà backend không phải lưu phiên chẩn đoán.
+  slots?: SymptomSlots;
   // Chỉ có ở nhánh trieu_chung khi tìm được bệnh + có thuốc gợi ý.
   products?: ChatProduct[];
   // Chỉ có ở nhánh trieu_chung khi vector search tìm được bệnh trên ngưỡng.
@@ -661,6 +937,8 @@ export class ChatbotService {
     private readonly diseasePredictionService: DiseasePredictionService,
     @InjectRepository(Disease)
     private readonly diseasesRepository: MongoRepository<Disease>,
+    @InjectRepository(DiseaseDimChunk)
+    private readonly dimChunksRepository: MongoRepository<DiseaseDimChunk>,
     @InjectRepository(Product)
     private readonly productsRepository: MongoRepository<Product>,
   ) {
@@ -741,11 +1019,12 @@ export class ChatbotService {
         ...(branch.featureQuestion
           ? { featureQuestion: branch.featureQuestion }
           : {}),
+        ...(branch.slots ? { slots: branch.slots } : {}),
       };
     }
 
     // Lớp 2: câu mơ hồ / không khớp luật → để Gemini phân loại.
-    const { intent, confidence, reason, source, mentionedDisease } =
+    const { intent, confidence, reason, source, mentionedDisease, slots } =
       await this.classifyIntent(messages);
 
     const branch = await this.runIntentBranch(
@@ -754,6 +1033,8 @@ export class ChatbotService {
       messages,
       comparedProductIds,
       mentionedDisease,
+      // Slot trích cùng lượt phân loại — nhánh trieu_chung dùng, nhánh khác bỏ qua.
+      slots,
     );
     return {
       intent,
@@ -770,6 +1051,7 @@ export class ChatbotService {
       ...(branch.featureQuestion
         ? { featureQuestion: branch.featureQuestion }
         : {}),
+      ...(branch.slots ? { slots: branch.slots } : {}),
     };
   }
 
@@ -943,6 +1225,10 @@ export class ChatbotService {
    * người dùng (không có ngữ cảnh trước) thì dùng nguyên tin cuối — khỏi tốn
    * request Gemini. Nếu có ngữ cảnh trước đó, nhờ Gemini viết lại thành câu độc
    * lập để embedding không mất ngữ cảnh với câu nối tiếp ("loại nào tốt hơn?").
+   *
+   * CHỈ dùng cho nhánh so_sanh. Nhánh trieu_chung nối thuần bằng
+   * noiMoTaTrieuChung — LLM viết lại làm lệch từ ngữ, mà embedding bệnh rất nhạy
+   * với đúng từ ngữ trong keyFeatures.
    */
   private async buildRetrievalText(
     messages: ChatMessageDto[],
@@ -1001,6 +1287,9 @@ export class ChatbotService {
     messages: ChatMessageDto[],
     comparedProductIds?: string[],
     mentionedDisease?: string,
+    // Slot trích cùng lượt phân loại intent. Chỉ có khi đi qua classifyIntent; đường
+    // luật từ khóa không có, handleTrieuChung sẽ tự trích riêng.
+    slots?: SymptomSlots,
   ): Promise<{
     reply?: string;
     products?: ChatProduct[];
@@ -1008,10 +1297,17 @@ export class ChatbotService {
     sources?: string[];
     diseaseChoices?: DiseaseChoice[];
     featureQuestion?: FeatureQuestion;
+    slots?: SymptomSlots;
   }> {
     // Nhánh khac (chào hỏi / ngoài phạm vi) không cần truy hồi → câu trả lời cố định.
     if (intent === 'khac') {
       return { reply: this.khacReply() };
+    }
+    // don_hang cũng không truy hồi — chỉ HƯỚNG DẪN thao tác (xem donHangReply).
+    // Đặt TRƯỚC guard `!lastUser` để không lọt xuống nhãn debug INTENT_LABEL khi
+    // hội thoại chưa có tin người dùng nào.
+    if (intent === 'don_hang') {
+      return { reply: this.donHangReply(lastUser ?? '') };
     }
     // Nhánh so_sanh: ưu tiên SP do FE gửi kèm (comparedProductIds); nếu rỗng thì
     // fallback tìm theo câu hỏi. Đây là nhánh DUY NHẤT hay có câu nối tiếp mất ngữ
@@ -1024,20 +1320,26 @@ export class ChatbotService {
     }
     if (!lastUser) return {};
     if (intent === 'trieu_chung') {
-      // Gộp câu trước + câu sau: nếu hội thoại có nhiều lượt (vd người dùng tả
-      // "lá đốm nâu" rồi bổ sung "hình thoi", hoặc bấm nút chọn đặc điểm ở lượt
-      // trước), viết lại thành MỘT câu mô tả độc lập gộp đủ ngữ cảnh để vector
-      // search không bị mù ngữ cảnh câu nối tiếp. Lượt đầu (chỉ 1 tin) thì
-      // buildRetrievalText trả nguyên câu, khỏi tốn request Gemini.
-      const retrievalText =
-        (await this.buildRetrievalText(messages, lastUser)) ?? lastUser;
-      const diag = await this.handleTrieuChung(retrievalText, mentionedDisease);
+      // Gộp câu trước + câu sau: người dùng tả "lá đốm nâu" rồi bổ sung "hình
+      // thoi" thì vector search phải thấy cả hai. Nối THUẦN các mô tả trong ca
+      // hiện tại (giữ nguyên văn, không nhờ LLM viết lại) — xem noiMoTaTrieuChung
+      // để biết vì sao nhánh này không dùng Gemini như nhánh so_sanh.
+      const retrievalText = noiMoTaTrieuChung(messages, lastUser);
+      // messages: để handleTrieuChung đọc slot đã thu ở các lượt trước (FE gửi lại)
+      // và đếm số lượt đã hỏi thêm — quyết định hỏi tiếp hay bung thẻ bệnh.
+      const diag = await this.handleTrieuChung(
+        retrievalText,
+        messages,
+        mentionedDisease,
+        slots,
+      );
       return {
         reply: diag.reply,
         products: diag.products,
         diagnosis: diag.diagnosis,
         diseaseChoices: diag.diseaseChoices,
         featureQuestion: diag.featureQuestion,
+        slots: diag.slots,
       };
     }
     if (intent === 'san_pham') {
@@ -1062,6 +1364,43 @@ export class ChatbotService {
       '• Tư vấn thuốc & phân bón phù hợp\n' +
       '• Giải đáp kỹ thuật canh tác lúa\n' +
       'Bạn cứ hỏi mình thoải mái nhé!'
+    );
+  }
+
+  /**
+   * Nhánh don_hang: HƯỚNG DẪN người dùng tự thao tác, KHÔNG tự thêm giỏ / tra đơn.
+   *
+   * Vì sao không code xử lý thật:
+   * - Thêm giỏ / đặt hàng là hành động ĐỔI DỮ LIỆU và tốn tiền của người dùng.
+   *   Chatbot hiểu sai ý (nhầm sản phẩm, nhầm số lượng) là phát sinh đơn sai —
+   *   để họ tự bấm thì luôn thấy rõ mình đang mua gì, giá bao nhiêu.
+   * - Tra đơn hàng cần danh tính người đăng nhập, mà /chatbot/message là endpoint
+   *   @Public (không có user) — trả dữ liệu đơn ở đây là rò rỉ thông tin.
+   *
+   * Tách 2 ý vì thao tác khác hẳn nhau: GIỎ HÀNG (đang định mua) và ĐƠN HÀNG (đã
+   * đặt, muốn theo dõi). Nhận diện bằng từ khóa, 0 token.
+   */
+  private donHangReply(userText: string): string {
+    const norm = normalize(userText);
+    const veGioHang = CART_KEYWORDS.some((kw) => norm.includes(kw));
+
+    if (veGioHang) {
+      return (
+        'Mình chưa thêm sản phẩm vào giỏ giúp bạn được, nhưng chỉ vài bước thôi nhé:\n' +
+        '1. Bấm vào thẻ sản phẩm mình gợi ý ở trên (hoặc vào mục Thuốc BVTV / Phân bón) để mở trang sản phẩm.\n' +
+        '2. Chọn số lượng rồi bấm nút "Thêm vào giỏ hàng".\n' +
+        '3. Mở giỏ hàng ở biểu tượng 🛒 góc trên bên phải để xem lại và thanh toán.\n\n' +
+        'Bạn cứ nói mình cần thuốc trị bệnh gì, mình tìm sản phẩm phù hợp cho bạn chọn nhé.'
+      );
+    }
+
+    return (
+      'Thông tin đơn hàng là dữ liệu riêng của tài khoản nên mình không tra giúp ở đây được. ' +
+      'Bạn xem trực tiếp nhé:\n' +
+      '1. Đăng nhập tài khoản đã đặt hàng.\n' +
+      '2. Vào mục "Đơn hàng của tôi" (biểu tượng tài khoản ở góc trên bên phải).\n' +
+      '3. Ở đó có các tab Chờ xác nhận / Đang xử lý / Đang giao / Hoàn thành / Đã hủy — bấm vào đơn để xem chi tiết và trạng thái giao.\n\n' +
+      'Nếu đơn có gì bất thường, bạn liên hệ hotline cửa hàng để được hỗ trợ nhanh hơn nhé.'
     );
   }
 
@@ -1122,16 +1461,103 @@ export class ChatbotService {
 
     // Cả 2 ca (không bệnh nào đủ giống / nhiều bệnh khớp sát nhau) với người dùng
     // đều là "tả chưa đủ" — không cần phân biệt bằng chữ, chỉ khác nhau ở bên trong.
+    //
+    // KHÔNG hỏi lại triệu chứng ở đây nữa: tới bước này là đã hỏi thêm một lượt mà
+    // vẫn chưa chốt được, bảo họ tả tiếp cũng khó ra kết quả khác — chỉ trỏ vào các
+    // gợi ý bên dưới để đối chiếu. Câu chữ cũng phải TRÁNH cụm DAU_DA_HOI_THEM, nếu
+    // không reply này sẽ tự đánh dấu là "đã hỏi thêm" và làm sai cách đếm lượt.
     return {
       reply:
-        'Mô tả của bạn chưa đủ thông tin nên mình chưa dám chốt bệnh. ' +
-        'Bạn xem vết bệnh trên ruộng nhà mình giống mô tả nào nhất rồi chọn giúp mình nhé.\n\n' +
-        'Hoặc bạn tả thêm giúp mình: vết bệnh nằm ở đâu (phiến lá, mép lá, bẹ, cổ bông ' +
-        'hay trên hạt), hình dạng và màu sắc thế nào. Gửi kèm một tấm ảnh chụp cận cảnh ' +
-        'vết bệnh (đủ sáng, rõ nét) thì mình chẩn đoán chính xác hơn.',
+        'Mình chưa đủ căn cứ để chốt bệnh. Bạn xem vết bệnh trên ruộng mình giống ' +
+        'mô tả gợi ý nào bên dưới nhất thì chọn giúp mình nhé.\n\n' +
+        'Nếu không giống gợi ý nào, bạn gửi mình một tấm ảnh chụp cận cảnh vết bệnh ' +
+        '(đủ sáng, rõ nét) — mình xem ảnh sẽ chẩn đoán chính xác hơn.',
       products: [],
       diseaseChoices: choices,
     };
+  }
+
+  /**
+   * Hỏi thêm triệu chứng, nhắm đúng các CHIỀU người dùng CHƯA tả.
+   *
+   * Biết chiều nào còn thiếu nhờ SLOT do LLM trích (chính xác), không phải dò từ
+   * khóa trên câu gộp như bản trước — dò từ khóa hay nhận nhầm ("tron" khớp cả "vết
+   * tròn" trong câu "không tròn"). Đây là lợi ích chính của slot-filling ở nhánh này.
+   *
+   * Hỏi bằng CHỮ chứ không bằng nút chọn: nút đưa sẵn giá trị keyFeatures của
+   * từng bệnh nên bấm lệch giữa các lượt là ra tổ hợp không bệnh nào có (xem
+   * chonChieuHoi). Để người dùng tả bằng lời của mình thì không phát sinh ca đó.
+   *
+   * Câu trả về LUÔN chứa DAU_DA_HOI_THEM để lượt sau đếm được đã hỏi mấy lần.
+   */
+  private hoiThemTheoSlot(slots: SymptomSlots, conThieu: DimName[]): string {
+    // Đã tả đủ 5 chiều mà vẫn chưa chốt được → không còn chiều nào để hỏi cho
+    // trúng, quay về câu hỏi chung. Vẫn phải kèm DAU_DA_HOI_THEM, nếu không lượt
+    // sau tưởng chưa hỏi lần nào → hỏi lại mãi, không tới bước bung thẻ bệnh.
+    if (conThieu.length === 0) {
+      return `${DAU_DA_HOI_THEM} rõ hơn nhé.\n` + this.askMoreSymptomsReply();
+    }
+
+    // Nhắc lại các chiều ĐÃ tả để người dùng thấy bot có đọc mô tả của mình. Bỏ
+    // chiều 'unknown' (họ đã nói không biết) — nhắc lại là vô nghĩa.
+    const daNeu = DIM_NAMES.filter((d) => {
+      const v = (slots[d] ?? '').trim();
+      return v.length > 0 && v !== 'unknown';
+    })
+      .map((d) => DIM_LABELS[d])
+      .join(', ');
+    const mo = daNeu
+      ? `Mình ghi nhận mô tả của bạn về ${daNeu}, nhưng chừng đó chưa đủ để mình chốt bệnh. `
+      : 'Mô tả của bạn còn hơi ít nên mình chưa dám khẳng định bệnh. ';
+
+    // Hỏi tối đa 2 chiều mỗi lượt: hỏi cả 4-5 chiều một lúc thì thành bài kiểm tra,
+    // người dùng bỏ dở. Thứ tự DIM_NAMES đặt chiều dễ quan sát lên trước.
+    const hoi = conThieu.slice(0, 2);
+
+    return (
+      `${mo}${DAU_DA_HOI_THEM} mấy ý này nhé:\n` +
+      hoi.map((d) => GOI_Y_SLOT[d]).join('\n') +
+      '\nVí dụ: "lá có vết hình thoi viền nâu, giữa xám trắng" hoặc "cổ bông thâm đen, bông lép lửng".\n' +
+      'Nếu không rõ ý nào thì bạn cứ nói "không biết" nhé. Hoặc gửi mình một tấm ảnh ' +
+      'cận cảnh vết bệnh — mình sẽ chẩn đoán chính xác hơn.'
+    );
+  }
+
+  /**
+   * Trích slot bằng một lần gọi LLM RIÊNG. Chỉ dùng khi câu vào nhánh trieu_chung
+   * qua LUẬT TỪ KHÓA (ruleClassify) — đường đó không đi qua classifyIntent nên chưa
+   * có slot. Tốn thêm 1 lần generate, chỉ ở các ca đó.
+   *
+   * Lỗi API → trả rỗng thay vì throw: mất slot thì chấm điểm theo chiều bị bỏ qua,
+   * one-vector vẫn chạy, người dùng vẫn nhận được câu trả lời.
+   */
+  private async trichSlotRieng(userText: string): Promise<SymptomSlots> {
+    if (!this.ai) return {};
+
+    try {
+      const response = await this.ai.models.generateContent({
+        model: MODEL,
+        contents: [{ role: 'user', parts: [{ text: userText }] }],
+        config: {
+          systemInstruction: TRICH_SLOT_INSTRUCTION,
+          thinkingConfig: { thinkingBudget: 0 },
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: Object.fromEntries(
+              DIM_NAMES.map((d) => [d, { type: Type.STRING }]),
+            ),
+            required: [...DIM_NAMES],
+          },
+        },
+      });
+      const raw = (response.text ?? '').trim();
+      return raw ? docSlot(JSON.parse(raw)) : {};
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      this.logger.warn(`Trích slot triệu chứng thất bại: ${msg}`);
+      return {};
+    }
   }
 
   /**
@@ -1268,12 +1694,32 @@ export class ChatbotService {
 
   /**
    * Chẩn đoán bệnh từ mô tả triệu chứng của người dùng.
-   * 1) Embedding câu hỏi → 2) vector search top-1 bệnh → 3) lấy thuốc gợi ý
-   * → 4) Gemini diễn đạt câu trả lời tự nhiên (hoặc từ chối nếu không khớp).
+   *
+   * Hai tín hiệu TÁCH RỜI, mỗi tín hiệu trả lời một câu hỏi khác nhau:
+   *
+   *  1. ĐỦ THÔNG TIN CHƯA? → đếm số CHIỀU người dùng đã tả (slot-filling).
+   *     KHÔNG dùng điểm cosine cho việc này: đo được "lúa bị đốm nâu" (0 triệu
+   *     chứng) đạt 0.9103 còn "vết hình thoi tâm xám viền nâu" (chi tiết) chỉ
+   *     0.8899 — điểm cao không có nghĩa là mô tả đủ.
+   *
+   *  2. GIỐNG BỆNH NÀO? → hai cách chấm, phải ĐỒNG Ý với nhau mới chốt:
+   *     (a) one-vector: embed cả câu, $vectorSearch, gate score + gap top1/top2.
+   *     (b) theo chiều: embed từng chiều, so với chunk cùng chiều, đếm phiếu.
+   *
+   * Vì sao cần cả (a) và (b) chứ không chỉ (b): đo trên 13 ca thì (b) chỉ đạt 9/13
+   * còn (a) đạt 11/13. Điểm mạnh của (b) là biết mô tả THIẾU chiều nào để hỏi tiếp,
+   * nhưng nó yếu ở việc chốt bệnh (slot ngắn bầu bừa). Điểm mạnh của (a) là gap
+   * top1-top2 chặn được bệnh NGOÀI DB — đo "vàng lùn" cho gap 0.000. Bắt cả hai
+   * đồng ý thì giữ nguyên độ chính xác của (a) và thêm được khả năng hỏi tiếp
+   * đúng chiều của (b). Chi tiết đo: scripts/_measure-slots-v3.ts.
    */
   private async handleTrieuChung(
     userText: string,
+    messages: ChatMessageDto[],
     mentionedDisease?: string,
+    // Slot LLM trích được từ lượt này (rỗng nếu câu vào nhánh qua luật từ khóa —
+    // khi đó hàm tự gọi LLM trích riêng).
+    slotsMoi?: SymptomSlots,
   ): Promise<{
     reply: string;
     products: ChatProduct[];
@@ -1282,6 +1728,8 @@ export class ChatbotService {
     diseaseChoices?: DiseaseChoice[];
     // Hoặc chưa chốt nhưng còn chiều phân biệt → hỏi nối tiếp một chiều.
     featureQuestion?: FeatureQuestion;
+    // Slot đã thu tới lượt này, để FE gửi lại lượt sau (giữ stateless).
+    slots?: SymptomSlots;
   }> {
     // B0: người dùng gọi thẳng TÊN một bệnh không có trong DB → dừng luôn.
     //
@@ -1291,9 +1739,14 @@ export class ChatbotService {
     // chặn hay lọt chỉ do cách gõ. Đối chiếu tên với DB là tất định nên không phụ
     // thuộc điểm số.
     //
-    // Chỉ áp dụng khi người dùng GỌI TÊN bệnh (prompt phân loại cấm suy tên từ mô
-    // tả triệu chứng) — câu tả triệu chứng thuần vẫn đi vector search như cũ.
-    if (mentionedDisease) {
+    // Chỉ áp dụng khi người dùng GỌI TÊN bệnh — câu tả triệu chứng thuần vẫn đi
+    // vector search như cũ.
+    //
+    // Không tin mentionedDisease của Gemini một mình: prompt đã cấm suy tên từ mô
+    // tả nhưng nó vẫn suy khi triệu chứng đủ đặc trưng, khiến câu TẢ BỆNH bị chặn
+    // oan như thể người dùng gọi tên (xem userThucSuGoiTenBenh). Đối chiếu lại với
+    // câu gốc bằng code là tất định, không phụ thuộc LLM có tuân thủ hay không.
+    if (mentionedDisease && userThucSuGoiTenBenh(userText, mentionedDisease)) {
       // Lỗi DB → bỏ qua bước kiểm tra, để luồng cũ chạy tiếp thay vì chặn oan.
       let known: Disease | null = null;
       let checked = true;
@@ -1319,52 +1772,90 @@ export class ChatbotService {
       }
     }
 
-    // B1: tìm bệnh gần nghĩa nhất qua Atlas Vector Search.
+    // B1: thu SLOT — các chiều triệu chứng người dùng đã tả tới lượt này.
+    //
+    // Slot cũ lấy từ tin assistant gần nhất (FE gửi lại), slot mới từ LLM. Gộp lại
+    // theo quy tắc "rỗng không ghi đè" để câu trả lời ngắn ở lượt sau ("trắng bạc")
+    // không xóa mất các chiều đã tả ở lượt trước.
+    const slots = gopSlot(
+      slotDaThu(messages),
+      slotsMoi ?? (await this.trichSlotRieng(userText)),
+    );
+
+    // B2: tìm bệnh gần nghĩa nhất qua Atlas Vector Search (tín hiệu (a)).
+    //
+    // Dùng userText (câu người dùng gõ, đã gộp các lượt) chứ KHÔNG dùng câu ghép từ
+    // slot: ngưỡng VECTOR_MIN_SCORE và DISEASE_AMBIGUOUS_GAP được hiệu chỉnh trên
+    // câu tự nhiên, đổi nguồn text sang câu ghép máy móc là làm ngưỡng mất ý nghĩa.
     const match = await this.findBestDisease(userText);
 
     // Embedding chưa sẵn sàng / không tìm được bệnh nào → trả lời an toàn, chưa có
     // ứng viên nào để hiện thẻ.
     if (!match) {
-      return { reply: this.askMoreSymptomsReply(), products: [] };
+      return { reply: this.askMoreSymptomsReply(), products: [], slots };
     }
 
-    // Hai ca phải hỏi lại thay vì chốt bừa:
-    //  (a) không bệnh nào đủ giống (score dưới ngưỡng);
-    //  (b) mô tả MƠ HỒ — top-1 và top-2 khớp sát nhau (gap nhỏ), tức là nhiều bệnh
-    //      cùng khớp, hoặc là bệnh NGOÀI DB khớp lửng lơ giữa các bệnh có sẵn.
-    const duoiNguong = match.score < VECTOR_MIN_SCORE;
-    const moHo =
-      match.runnerUpScore != null &&
-      match.score - match.runnerUpScore < DISEASE_AMBIGUOUS_GAP;
+    // B3: chấm điểm theo CHIỀU (tín hiệu (b)). null = chưa seed chunk → chỉ dùng (a).
+    const dims = await this.scoreByDims(slots);
+    if (dims) {
+      this.logger.debug(
+        `[trieu_chung] slot=${JSON.stringify(slots)} ` +
+          `dims: ${dims.perDim.map((p) => `${p.chieu}→${p.benh}(${p.score.toFixed(3)})${p.voted ? '' : '[bỏ]'}`).join(' ')} ` +
+          `| top=${dims.top} votes=${dims.votes}/${dims.totalVotes} cov=${dims.coverage.toFixed(2)}`,
+      );
+    }
 
-    if (duoiNguong || moHo) {
-      // Chưa chốt được bệnh. TRƯỚC KHI bung thẻ bệnh (bắt người dùng tự đối chiếu),
-      // thử HỎI NỐI TIẾP một chiều triệu chứng còn thiếu — nông dân trả lời
-      // "vết màu gì?" dễ hơn nhiều so với tự chọn giữa 3 bệnh trông giống nhau.
+    // ─── Quyết định: chốt bệnh hay hỏi tiếp ───
+    //
+    // (a) one-vector đồng ý khi: đủ giống VÀ cách biệt rõ với bệnh top-2. Gap nhỏ
+    //     nghĩa là nhiều bệnh khớp sát nhau, hoặc bệnh NGOÀI DB khớp lửng lơ giữa
+    //     các bệnh có sẵn (đo "vàng lùn": gap 0.000).
+    const oneVectorDongY =
+      match.score >= VECTOR_MIN_SCORE &&
+      (match.runnerUpScore == null ||
+        match.score - match.runnerUpScore >= DISEASE_AMBIGUOUS_GAP);
+
+    // (b) chấm theo chiều đồng ý khi: đủ số chiều bầu, các chiều bầu NHẤT QUÁN cho
+    //     cùng một bệnh, và bệnh đó khớp đủ cao. Không có chunk (dims == null) thì
+    //     coi như đồng ý — để tính năng này không chặn luồng cũ khi chưa seed.
+    const dimsDongY =
+      dims == null ||
+      (dims.votes >= DIM_MIN_VOTES &&
+        dims.coverage >= DIM_MIN_COVERAGE &&
+        dims.bestScore >= VECTOR_MIN_SCORE);
+
+    // Hai cách chấm phải chỉ vào CÙNG MỘT bệnh. Chỉ vào hai bệnh khác nhau nghĩa là
+    // mô tả chưa đủ đặc trưng để phân biệt → hỏi tiếp, không chọn bừa một bên.
+    const cungMotBenh =
+      dims == null || dims.top === '' || dims.top === match.disease.name;
+
+    if (!oneVectorDongY || !dimsDongY || !cungMotBenh) {
+      // Chưa chốt được bệnh → hỏi thêm, tối đa MAX_DIAGNOSIS_TURNS lượt.
       //
-      // userText ở đây là câu ĐÃ GỘP (buildRetrievalText gộp mô tả gốc + các lần
-      // chọn chiều trước), nên dò chiều đã có trên nó là dò trên TOÀN BỘ thông tin
-      // đã thu thập qua các lượt — không cần lưu state riêng (stateless).
-      const daCo = doChieuDaCo(userText);
-      const chieuThieu = FEATURE_DIMS.filter((d) => !daCo.has(d));
-      const q = chonChieuHoi(chieuThieu, match.candidates);
+      // Hỏi bằng CHỮ, nhắm đúng chiều người dùng CHƯA tả. Nông dân bổ sung "vết màu
+      // nâu, ở mép lá" là đủ để lượt sau khớp trúng, không phải bắt họ tự đối chiếu
+      // giữa mấy bệnh trông giống nhau ngay từ đầu.
+      //
+      // KHÔNG hỏi bằng nút chọn chiều (chonChieuHoi) — nút cho phép bấm lệch giữa
+      // các bệnh qua từng lượt, tạo tổ hợp không bệnh nào có mà vector search vẫn
+      // chốt bừa (đo 31/75 tổ hợp mâu thuẫn bị chốt sai). Xem comment chonChieuHoi.
+      //
+      // Biết chiều nào còn thiếu nhờ SLOT (chính xác), không phải dò từ khóa trên
+      // câu gộp như trước — đó là lợi ích chính của slot-filling ở nhánh này.
+      const conThieu = DIM_NAMES.filter((d) => !(slots[d] ?? '').trim());
+      const soLuotDaHoi = demLuotHoiThem(messages);
 
-      if (q) {
-        // Còn chiều phân biệt được các ứng viên → hỏi chiều đó bằng nút chọn.
-        // Reply ngắn dẫn dắt; nút chọn render riêng ở FE từ featureQuestion.
+      if (conThieu.length > 0 && soLuotDaHoi < MAX_DIAGNOSIS_TURNS) {
         return {
-          reply:
-            'Mô tả của bạn khá gần với vài bệnh nên mình cần hỏi thêm một ý để ' +
-            'chắc hơn. ' +
-            q.question,
+          reply: this.hoiThemTheoSlot(slots, conThieu),
           products: [],
-          featureQuestion: q,
+          slots,
         };
       }
 
-      // Hết chiều phân biệt (mọi chiều thiếu đều đồng nhất giữa các ứng viên, hoặc
-      // đã hỏi hết) → quay về phương án cuối: bung thẻ bệnh để tự đối chiếu.
-      return this.askWithDiseaseChoices(match.candidates);
+      // Hết chiều để hỏi, hoặc đã hỏi đủ số lượt mà vẫn chưa chốt → bung thẻ bệnh
+      // cho người dùng tự đối chiếu. KHÔNG chốt bừa top-1.
+      return { ...this.askWithDiseaseChoices(match.candidates), slots };
     }
 
     // Ánh xạ điểm cosine sang thẻ chẩn đoán (tên bệnh + % + mức độ + ảnh) cho FE.
@@ -1415,6 +1906,134 @@ export class ChatbotService {
       confidence,
       level,
       image: disease.images?.[0]?.url ?? null,
+    };
+  }
+
+  /**
+   * Nạp toàn bộ chunk theo chiều vào bộ nhớ (cache suốt đời process).
+   *
+   * Vì sao KHÔNG dùng $vectorSearch như findBestDisease: chỉ có ~24 chunk (5 bệnh ×
+   * 5 chiều). Tự tính cosine 24 lần trong bộ nhớ mất dưới 1ms, còn $vectorSearch
+   * phải đi mạng tới Atlas cho TỪNG chiều (5 lượt/câu) và cần thêm một Atlas Vector
+   * Index tạo tay. Đổi lại: sửa text chunk phải restart backend — chấp nhận được vì
+   * chunk là dữ liệu tham chiếu, chỉ đổi khi thêm bệnh.
+   */
+  private dimChunksCache: DiseaseDimChunk[] | null = null;
+
+  private async loadDimChunks(): Promise<DiseaseDimChunk[]> {
+    if (this.dimChunksCache) return this.dimChunksCache;
+
+    const rows = await this.dimChunksRepository.find({});
+    const ok = rows.filter(
+      (c) => c.isActive !== false && c.embedding?.length === EMBEDDING_DIM,
+    );
+
+    if (ok.length === 0) {
+      // Không chặn luồng: nhánh chấm điểm theo chiều sẽ bị bỏ qua, one-vector vẫn
+      // chạy như trước khi có tính năng này.
+      this.logger.warn(
+        'Chưa có chunk theo chiều (disease_dim_chunks) — bỏ qua chấm điểm theo ' +
+          'chiều, chỉ dùng one-vector. Chạy scripts/seed-disease-dim-chunks.ts.',
+      );
+    }
+
+    this.dimChunksCache = ok;
+    return ok;
+  }
+
+  /**
+   * Chấm điểm bệnh theo TỪNG CHIỀU triệu chứng: embed nội dung mỗi chiều người dùng
+   * đã tả, so với các chunk CÙNG CHIỀU, chiều nào khớp đủ cao thì bỏ 1 phiếu cho
+   * bệnh đó.
+   *
+   * Vì sao so CÙNG CHIỀU thay vì vét hết mọi chunk: mô tả màu của người dùng có thể
+   * tình cờ giống chunk diễn tiến của bệnh khác → bầu sai. Đo trên 13 ca cho thấy so
+   * cùng chiều và vét hết gần bằng nhau, nhưng cùng chiều dễ giải thích hơn (biết
+   * chiều nào bầu cho bệnh nào) nên chọn cách này.
+   *
+   * ⚠️ Mảnh ngắn (< DIM_MIN_SLOT_LEN ký tự) KHÔNG được bỏ phiếu. Đây là nguyên nhân
+   * chính làm cách này sai khi đo: slot "lá" và "nâu" bầu bừa vì hai chuỗi ngắn thì
+   * embedding gần như chỉ so độ dài chứ không so nghĩa — chunk ngắn nhất thắng mọi
+   * slot ngắn bất kể nội dung.
+   */
+  private async scoreByDims(slots: SymptomSlots): Promise<{
+    // Bệnh được nhiều chiều bầu nhất ('' nếu không chiều nào bỏ được phiếu).
+    top: string;
+    // Số phiếu của bệnh dẫn đầu.
+    votes: number;
+    // Tổng số phiếu đã bỏ (mọi bệnh).
+    totalVotes: number;
+    // votes / totalVotes — thấp nghĩa là các chiều bầu lệch nhau (mô tả mâu thuẫn).
+    coverage: number;
+    // Điểm khớp cao nhất mà bệnh dẫn đầu đạt được ở bất kỳ chiều nào.
+    bestScore: number;
+    // Chiều nào bầu cho bệnh nào — để log và để biết chiều nào đang gây mâu thuẫn.
+    perDim: { chieu: DimName; benh: string; score: number; voted: boolean }[];
+  } | null> {
+    const chunks = await this.loadDimChunks();
+    if (chunks.length === 0) return null;
+    if (!this.embeddingService.enabled) return null;
+
+    const perDim: {
+      chieu: DimName;
+      benh: string;
+      score: number;
+      voted: boolean;
+    }[] = [];
+    const votesByDisease = new Map<string, number>();
+    const bestScoreByDisease = new Map<string, number>();
+
+    for (const dim of DIM_NAMES) {
+      const text = (slots[dim] ?? '').trim();
+      // 'unknown' = người dùng đã trả lời "không biết" chiều này. Lưu để không hỏi
+      // lại, nhưng không có nội dung nên không chấm được.
+      if (!text || text === 'unknown') continue;
+
+      const cungChieu = chunks.filter((c) => c.chieu === dim);
+      if (cungChieu.length === 0) continue;
+
+      let qv: number[];
+      try {
+        qv = await this.embeddingService.embedQuery(text);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        this.logger.warn(`Embedding chiều ${dim} thất bại: ${msg}`);
+        continue;
+      }
+      if (qv.length !== EMBEDDING_DIM) continue;
+
+      let best: { benh: string; score: number } | null = null;
+      for (const c of cungChieu) {
+        const s = cosineToAtlasScore(qv, c.embedding);
+        if (!best || s > best.score) best = { benh: c.diseaseName, score: s };
+      }
+      if (!best) continue;
+
+      bestScoreByDisease.set(
+        best.benh,
+        Math.max(bestScoreByDisease.get(best.benh) ?? -1, best.score),
+      );
+
+      // Mảnh quá ngắn thì ghi nhận điểm nhưng KHÔNG cho bỏ phiếu (xem doc ở trên).
+      const duDai = text.length >= DIM_MIN_SLOT_LEN;
+      const voted = duDai && best.score >= DIM_MATCH_MIN_SCORE;
+      if (voted) {
+        votesByDisease.set(best.benh, (votesByDisease.get(best.benh) ?? 0) + 1);
+      }
+      perDim.push({ chieu: dim, benh: best.benh, score: best.score, voted });
+    }
+
+    const totalVotes = [...votesByDisease.values()].reduce((a, b) => a + b, 0);
+    const xep = [...votesByDisease.entries()].sort((a, b) => b[1] - a[1]);
+    const top = xep[0];
+
+    return {
+      top: top?.[0] ?? '',
+      votes: top?.[1] ?? 0,
+      totalVotes,
+      coverage: totalVotes > 0 && top ? top[1] / totalVotes : 0,
+      bestScore: top ? (bestScoreByDisease.get(top[0]) ?? 0) : 0,
+      perDim,
     };
   }
 
@@ -1604,7 +2223,14 @@ ${medsHint}`;
     // Dịch hại có thật cửa hàng bán thuốc (sâu/ốc/rầy...) không nằm trong 5 bệnh
     // DB nhưng vẫn có thuốc trị → BỎ QUA cổng kiểm tra bệnh, cho vector search tìm
     // thuốc. Cổng dưới chỉ để chặn TÊN BỆNH bịa/ngoài DB khỏi bị kê thuốc bừa.
-    if (mentionedDisease && !mentionsKnownPest(mentionedDisease)) {
+    // Cũng đòi người dùng THẬT SỰ gõ tên bệnh (không chỉ tin mentionedDisease của
+    // Gemini): câu tả triệu chứng rồi hỏi "dùng thuốc gì" bị Gemini suy ra tên bệnh
+    // sẽ chặn oan y như nhánh triệu chứng — xem userThucSuGoiTenBenh.
+    if (
+      mentionedDisease &&
+      !mentionsKnownPest(mentionedDisease) &&
+      userThucSuGoiTenBenh(userText, mentionedDisease)
+    ) {
       // Lỗi DB → coi như không kiểm tra được và để luồng cũ chạy tiếp: chặn oan vì
       // sự cố hạ tầng làm hỏng tính năng cho cả câu hỏi hợp lệ.
       let known: Disease | null = null;
@@ -1956,6 +2582,10 @@ ${medsHint}`;
     // Tên bệnh người dùng gọi thẳng trong câu ('' nếu không nhắc tên nào). Nhánh
     // san_pham dùng để kiểm tra bệnh có trong DB trước khi dám gợi ý thuốc.
     mentionedDisease: string;
+    // Các chiều triệu chứng trích từ câu (rỗng nếu câu không mô tả triệu chứng).
+    // Gộp vào ĐÂY thay vì gọi riêng để giữ 1 lần generate mỗi lượt — thêm 5 field
+    // vào responseSchema không tốn thêm request nào.
+    slots: SymptomSlots;
   }> {
     const fallback = {
       intent: 'khac' as Intent,
@@ -1963,6 +2593,7 @@ ${medsHint}`;
       reason: 'không phân loại được',
       source: 'fallback' as const,
       mentionedDisease: '',
+      slots: {} as SymptomSlots,
     };
 
     // Map messages của frontend → contents của Gemini ("assistant" → "model").
@@ -1987,8 +2618,21 @@ ${medsHint}`;
               confidence: { type: Type.NUMBER },
               reason: { type: Type.STRING },
               mentionedDisease: { type: Type.STRING },
+              slots: {
+                type: Type.OBJECT,
+                properties: Object.fromEntries(
+                  DIM_NAMES.map((d) => [d, { type: Type.STRING }]),
+                ),
+                required: [...DIM_NAMES],
+              },
             },
-            required: ['intent', 'confidence', 'reason', 'mentionedDisease'],
+            required: [
+              'intent',
+              'confidence',
+              'reason',
+              'mentionedDisease',
+              'slots',
+            ],
           },
         },
       });
@@ -2001,6 +2645,7 @@ ${medsHint}`;
         confidence?: number;
         reason?: string;
         mentionedDisease?: string;
+        slots?: Record<string, unknown>;
       };
 
       // Phòng trường hợp Gemini trả intent ngoài danh sách.
@@ -2015,6 +2660,7 @@ ${medsHint}`;
         reason: parsed.reason ?? '',
         source: 'gemini',
         mentionedDisease: (parsed.mentionedDisease ?? '').trim(),
+        slots: docSlot(parsed.slots),
       };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);

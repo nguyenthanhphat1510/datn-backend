@@ -1,6 +1,5 @@
 import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { GoogleGenAI } from '@google/genai';
+import { GeminiKeysService, isQuotaError } from '../gemini/gemini-keys.service';
 
 // Model embedding hiện hành của Gemini (text-embedding-004 đã deprecated 14/1/2026).
 export const EMBEDDING_MODEL = 'gemini-embedding-001';
@@ -19,19 +18,12 @@ export const EMBEDDING_DIM = 768;
 @Injectable()
 export class EmbeddingService {
   private readonly logger = new Logger(EmbeddingService.name);
-  private readonly ai: GoogleGenAI | null;
 
-  constructor(private readonly configService: ConfigService) {
-    const apiKey = this.configService.get<string>('GEMINI_API_KEY');
-    this.ai = apiKey ? new GoogleGenAI({ apiKey }) : null;
-    if (!this.ai) {
-      this.logger.warn('Thiếu GEMINI_API_KEY — không sinh được embedding');
-    }
-  }
+  constructor(private readonly geminiKeys: GeminiKeysService) {}
 
   /** Có cấu hình được API key hay chưa (để nơi gọi tự quyết định bỏ qua hay báo lỗi). */
   get enabled(): boolean {
-    return this.ai !== null;
+    return this.geminiKeys.enabled;
   }
 
   /**
@@ -54,7 +46,7 @@ export class EmbeddingService {
     text: string,
     taskType: 'RETRIEVAL_DOCUMENT' | 'RETRIEVAL_QUERY',
   ): Promise<number[]> {
-    if (!this.ai) {
+    if (!this.geminiKeys.enabled) {
       throw new ServiceUnavailableException(
         'Chưa cấu hình GEMINI_API_KEY để sinh embedding',
       );
@@ -64,14 +56,17 @@ export class EmbeddingService {
     if (!clean) return [];
 
     try {
-      const res = await this.ai.models.embedContent({
-        model: EMBEDDING_MODEL,
-        contents: clean,
-        config: {
-          taskType,
-          outputDimensionality: EMBEDDING_DIM,
-        },
-      });
+      // `run` tự đổi sang key dự phòng nếu key hiện tại hết quota.
+      const res = await this.geminiKeys.run((ai) =>
+        ai.models.embedContent({
+          model: EMBEDDING_MODEL,
+          contents: clean,
+          config: {
+            taskType,
+            outputDimensionality: EMBEDDING_DIM,
+          },
+        }),
+      );
 
       const values = res.embeddings?.[0]?.values;
       if (!values || values.length === 0) {
@@ -80,9 +75,17 @@ export class EmbeddingService {
       return this.normalize(values);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
+      // Phân biệt HẾT QUOTA với lỗi khác: người dùng cần biết "thử lại sau" là có
+      // ích (hết lượt, mai reset) hay vô ích (cấu hình sai, phải sửa mới chạy).
+      if (isQuotaError(err)) {
+        this.logger.error(`Hết quota mọi key Gemini: ${msg}`);
+        throw new ServiceUnavailableException(
+          'Hệ thống đang quá tải lượt truy vấn. Bạn vui lòng thử lại sau ít phút nhé.',
+        );
+      }
       this.logger.error(`Sinh embedding thất bại: ${msg}`);
       throw new ServiceUnavailableException(
-        'Không sinh được embedding (có thể hết quota API). Vui lòng thử lại sau.',
+        'Trợ lý đang gặp sự cố kỹ thuật. Bạn vui lòng thử lại sau nhé.',
       );
     }
   }

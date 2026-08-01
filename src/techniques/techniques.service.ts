@@ -196,7 +196,7 @@ export class TechniquesService {
 
   /**
    * Atlas Vector Search: tìm các chunk gần nghĩa nhất với vector câu hỏi (đang
-   * active). Trả về content + docTitle + score. Khuôn giống findBestDisease.
+   * active). Trả về content + docTitle + score.
    */
   async searchRelevant(
     queryVector: number[],

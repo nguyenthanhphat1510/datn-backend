@@ -1,24 +1,20 @@
 /**
- * Seed vài bệnh lúa phổ biến vào collection `diseases`, kèm sinh embedding
- * (gemini-embedding-001, 768 chiều) để Atlas Vector Search dùng được ngay.
+ * Seed vài bệnh lúa phổ biến vào collection `diseases`.
  *
  * Cách chạy (từ thư mục backend/):
  *   npx ts-node scripts/seed-diseases.ts
  *
  * Lưu ý:
- * - Đọc MONGODB_URI và GEMINI_API_KEY từ .env (giống AppModule / EmbeddingService).
- * - Idempotent theo slug: bệnh đã tồn tại sẽ được CẬP NHẬT (kể cả embedding),
- *   không tạo trùng.
+ * - Chỉ cần MONGODB_URI trong .env. KHÔNG còn cần GEMINI_API_KEY: trường
+ *   `diseases.embedding` đã bị gỡ cùng nhánh vector search trên cả đoạn mô tả.
+ * - Idempotent theo slug: bệnh đã tồn tại sẽ được CẬP NHẬT, không tạo trùng.
  * - recommendedProductIds để rỗng — vào admin gắn thuốc sau, hoặc tự thêm id ở đây.
- * - Embedding sinh giống hệt EmbeddingService: taskType RETRIEVAL_DOCUMENT,
- *   outputDimensionality 768, rồi L2-normalize.
+ * - Seed xong PHẢI vào admin → "Chiều nhận dạng" khai báo 5 chiều cho từng bệnh,
+ *   vì chatbot chấm điểm theo chiều (collection `disease_dim_chunks`), không đọc
+ *   `symptoms` nữa. Bệnh chưa có chiều nào thì bot không chẩn đoán ra được.
  */
 import 'dotenv/config';
 import { MongoClient } from 'mongodb';
-import { GoogleGenAI } from '@google/genai';
-
-const EMBEDDING_MODEL = 'gemini-embedding-001';
-const EMBEDDING_DIM = 768;
 
 function slugify(input: string): string {
   return input
@@ -28,12 +24,6 @@ function slugify(input: string): string {
     .replace(/đ/g, 'd')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
-}
-
-/** L2-normalize: |v| = 1 (khớp EmbeddingService vì cắt < 3072 chiều). */
-function normalize(vec: number[]): number[] {
-  const norm = Math.sqrt(vec.reduce((s, x) => s + x * x, 0));
-  return norm === 0 ? vec : vec.map((x) => x / norm);
 }
 
 type SeedDisease = {
@@ -121,27 +111,9 @@ const SEED: SeedDisease[] = [
 
 async function main() {
   const uri = process.env.MONGODB_URI;
-  const apiKey = process.env.GEMINI_API_KEY;
   if (!uri) {
     console.error('Thiếu MONGODB_URI trong .env');
     process.exit(1);
-  }
-  if (!apiKey) {
-    console.error('Thiếu GEMINI_API_KEY trong .env (cần để sinh embedding)');
-    process.exit(1);
-  }
-
-  const ai = new GoogleGenAI({ apiKey });
-
-  async function embed(text: string): Promise<number[]> {
-    const res = await ai.models.embedContent({
-      model: EMBEDDING_MODEL,
-      contents: text,
-      config: { taskType: 'RETRIEVAL_DOCUMENT', outputDimensionality: EMBEDDING_DIM },
-    });
-    const values = res.embeddings?.[0]?.values;
-    if (!values || values.length === 0) throw new Error('Embedding rỗng');
-    return normalize(values);
   }
 
   const client = new MongoClient(uri);
@@ -155,18 +127,6 @@ async function main() {
     let updated = 0;
     for (const d of SEED) {
       const slug = slugify(d.name);
-      // Embedding CHỈ từ triệu chứng (bỏ name + description). Câu hỏi người dùng ở
-      // nhánh trieu_chung là MÔ TẢ TRIỆU CHỨNG, nên vector document cũng chỉ nên
-      // mang tín hiệu triệu chứng — name/description (tên nấm, điều kiện phát sinh)
-      // làm loãng vector, kéo mọi bệnh về dải cosine hẹp khiến top-1/top-2 dính sát
-      // nhau. Đo thực tế: chỉ symptoms giúp gap top1-top2 của mô tả ĐẶC TRƯNG tách
-      // rõ khỏi mô tả MƠ HỒ (xem scripts/measure-symptom-only-embedding.ts).
-      const text = d.symptoms.join('. ');
-
-      process.stdout.write(`⏳ Embedding "${d.name}"... `);
-      const embedding = await embed(text);
-      console.log(`xong (${embedding.length} chiều)`);
-
       const existing = await diseases.findOne({ slug });
       if (existing) {
         await diseases.updateOne(
@@ -176,7 +136,6 @@ async function main() {
               name: d.name,
               symptoms: d.symptoms,
               description: d.description,
-              embedding,
               updatedAt: new Date(),
             },
           },
@@ -190,7 +149,6 @@ async function main() {
           description: d.description,
           recommendedProductIds: [],
           images: [],
-          embedding,
           isActive: true,
           createdAt: new Date(),
           updatedAt: new Date(),

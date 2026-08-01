@@ -10,7 +10,7 @@ import { ObjectId } from 'mongodb';
 import { Disease } from './entities/disease.entity';
 import { CreateDiseaseDto } from './dto/create-disease.dto';
 import { UpdateDiseaseDto } from './dto/update-disease.dto';
-import { EmbeddingService } from '../common/embedding/embedding.service';
+import { DiseaseDimChunk } from './entities/disease-dim-chunk.entity';
 import { ProductsService } from '../products/products.service';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 
@@ -30,7 +30,9 @@ export class DiseasesService {
   constructor(
     @InjectRepository(Disease)
     private diseasesRepository: MongoRepository<Disease>,
-    private readonly embeddingService: EmbeddingService,
+    // Để đồng bộ tên/slug sang chunk khi bệnh đổi tên — xem `update`.
+    @InjectRepository(DiseaseDimChunk)
+    private chunksRepository: MongoRepository<DiseaseDimChunk>,
     private readonly productsService: ProductsService,
     private readonly cloudinaryService: CloudinaryService,
   ) {}
@@ -62,39 +64,6 @@ export class DiseasesService {
     }
   }
 
-  /**
-   * Sinh text để embedding — CHỈ dùng trường `symptoms` (bỏ name + description).
-   * Câu hỏi người dùng ở nhánh trieu_chung là MÔ TẢ TRIỆU CHỨNG, nên vector document
-   * cũng chỉ nên mang tín hiệu triệu chứng. name/description (tên nấm, điều kiện
-   * phát sinh...) làm loãng vector, kéo mọi bệnh về dải cosine hẹp khiến top-1/top-2
-   * dính sát nhau — đo thực tế cho thấy chỉ symptoms giúp gap top1-top2 của mô tả
-   * ĐẶC TRƯNG tách rõ khỏi mô tả MƠ HỒ (xem scripts/measure-symptom-only-embedding.ts).
-   * name/description vẫn nhận trong signature để nơi gọi khỏi đổi, nhưng không dùng.
-   */
-  private buildEmbeddingText(d: {
-    name?: string;
-    symptoms?: string[];
-    description?: string;
-  }): string {
-    return (d.symptoms ?? []).join('. ').trim();
-  }
-
-  /**
-   * Sinh embedding cho bệnh. Bọc try/catch để lỗi embedding (vd hết quota) KHÔNG
-   * chặn việc lưu bệnh — chỉ log cảnh báo, embedding để rỗng và có thể tái tạo sau.
-   */
-  private async safeEmbed(text: string): Promise<number[]> {
-    if (!text || !this.embeddingService.enabled) return [];
-    try {
-      return await this.embeddingService.embedDocument(text);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      // Không ném lỗi: ưu tiên lưu được bệnh; embedding có thể sinh lại sau.
-      console.warn(`[Diseases] Sinh embedding thất bại, lưu với vector rỗng: ${msg}`);
-      return [];
-    }
-  }
-
   /** Tạo bệnh mới */
   async create(dto: CreateDiseaseDto): Promise<Disease> {
     const slug = dto.slug?.trim() || slugify(dto.name);
@@ -108,10 +77,6 @@ export class DiseasesService {
     }
 
     const symptoms = dto.symptoms ?? [];
-    const embedding = await this.safeEmbed(
-      this.buildEmbeddingText({ name: dto.name, symptoms, description: dto.description }),
-    );
-
     const recommendedProductIds = dto.recommendedProductIds ?? [];
     const disease = this.diseasesRepository.create({
       ...dto,
@@ -119,31 +84,22 @@ export class DiseasesService {
       symptoms,
       recommendedProductIds,
       isActive: dto.isActive ?? true,
-      embedding,
     });
     const saved = await this.diseasesRepository.save(disease);
 
     // SP vừa được gắn vào bệnh mới này → re-embed để vector SP có tên bệnh.
     await this.syncProductEmbeddings([], recommendedProductIds);
 
-    return this.stripEmbedding(saved);
+    return saved;
   }
 
   /** Lấy danh sách */
   async findAll(includeInactive = false): Promise<Disease[]> {
     const where = includeInactive ? {} : { isActive: true };
-    const list = await this.diseasesRepository.find({
+    return this.diseasesRepository.find({
       where,
       order: { name: 'ASC' } as any,
     });
-    // Bỏ embedding khỏi response: nặng (768 số/bệnh) và vô nghĩa với client.
-    return list.map((d) => this.stripEmbedding(d));
-  }
-
-  /** Loại bỏ field embedding trước khi trả về API công khai. */
-  private stripEmbedding(d: Disease): Disease {
-    const { embedding: _embedding, ...rest } = d;
-    return rest as Disease;
   }
 
   /** Lấy 1 theo ID */
@@ -160,9 +116,9 @@ export class DiseasesService {
     return disease;
   }
 
-  /** Như findOne nhưng đã bỏ embedding — dùng cho controller GET công khai. */
+  /** Như findOne — giữ tên riêng để controller/nơi gọi cũ khỏi phải đổi. */
   async findOnePublic(id: string): Promise<Disease> {
-    return this.stripEmbedding(await this.findOne(id));
+    return this.findOne(id);
   }
 
   /** Lấy 1 theo slug — cho FE storefront */
@@ -174,9 +130,9 @@ export class DiseasesService {
     return disease;
   }
 
-  /** Như findBySlug nhưng đã bỏ embedding — dùng khi map kết quả dự đoán cho client. */
+  /** Như findBySlug — giữ tên riêng để nơi map kết quả dự đoán khỏi phải đổi. */
   async findBySlugPublic(slug: string): Promise<Disease> {
-    return this.stripEmbedding(await this.findBySlug(slug));
+    return this.findBySlug(slug);
   }
 
   /** Cập nhật bệnh */
@@ -195,26 +151,28 @@ export class DiseasesService {
 
     // Giữ list SP gợi ý CŨ trước khi Object.assign ghi đè, để diff đồng bộ embedding.
     const oldProductIds = [...(disease.recommendedProductIds ?? [])];
+    // Slug CŨ để tìm lại các chunk đang trỏ về bệnh này sau khi slug đổi.
+    const oldSlug = disease.slug;
 
     Object.assign(disease, dto);
 
-    // Chỉ sinh lại embedding khi đổi một trong các trường text cấu thành vector,
-    // để tránh gọi API thừa (vd chỉ bật/tắt isActive thì không cần re-embed).
-    const textChanged =
-      dto.name !== undefined ||
-      dto.symptoms !== undefined ||
-      dto.description !== undefined;
-    if (textChanged) {
-      disease.embedding = await this.safeEmbed(
-        this.buildEmbeddingText({
-          name: disease.name,
-          symptoms: disease.symptoms,
-          description: disease.description,
-        }),
-      );
-    }
-
     const saved = await this.diseasesRepository.save(disease);
+
+    // Chunk theo chiều lưu KÈM slug + tên bệnh (để chấm điểm khỏi join), nên đổi
+    // tên/slug bệnh mà không đồng bộ sang chunk là chunk mồ côi: `findByDiseaseSlug`
+    // tra theo slug sẽ không thấy chiều nào, còn tên hiện ở kết quả chẩn đoán vẫn
+    // là tên cũ. Bọc try/catch để lỗi đồng bộ không chặn việc lưu bệnh.
+    if (dto.name !== undefined || dto.slug !== undefined) {
+      try {
+        await this.chunksRepository.updateMany(
+          { diseaseSlug: oldSlug },
+          { $set: { diseaseSlug: saved.slug, diseaseName: saved.name } },
+        );
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        console.warn(`[Diseases] Đồng bộ tên/slug sang disease_dim_chunks thất bại: ${msg}`);
+      }
+    }
 
     // Nếu danh sách SP gợi ý đổi, re-embed các SP được thêm/bỏ để vector SP cập
     // nhật tên bệnh. Ngoài ra nếu chỉ TÊN bệnh đổi, các SP đang gắn cũng cần cập
@@ -225,7 +183,7 @@ export class DiseasesService {
       await this.syncProductEmbeddings([], disease.recommendedProductIds ?? []);
     }
 
-    return this.stripEmbedding(saved);
+    return saved;
   }
 
   /** Ẩn (soft delete) */
@@ -240,7 +198,7 @@ export class DiseasesService {
   async restore(id: string): Promise<Disease> {
     const disease = await this.findOne(id);
     disease.isActive = true;
-    return this.stripEmbedding(await this.diseasesRepository.save(disease));
+    return this.diseasesRepository.save(disease);
   }
 
   /** Xóa cứng — dọn cả ảnh trên Cloudinary */
@@ -253,6 +211,15 @@ export class DiseasesService {
         ),
       );
     }
+    // Xóa luôn chunk theo chiều của bệnh này — để lại thì chúng thành rác mồ côi
+    // mà DimScoringService vẫn nạp và chấm điểm cho một bệnh không còn tồn tại.
+    try {
+      await this.chunksRepository.deleteMany({ diseaseSlug: disease.slug });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn(`[Diseases] Xóa disease_dim_chunks của "${disease.slug}" thất bại: ${msg}`);
+    }
+
     await this.diseasesRepository.remove(disease);
     return { message: 'Đã xóa bệnh thành công' };
   }
@@ -267,7 +234,7 @@ export class DiseasesService {
       files.map((f) => this.cloudinaryService.uploadImage(f, 'datn/diseases')),
     );
     disease.images = [...(disease.images ?? []), ...uploaded];
-    return this.stripEmbedding(await this.diseasesRepository.save(disease));
+    return this.diseasesRepository.save(disease);
   }
 
   /** Xóa 1 ảnh khỏi bệnh (và khỏi Cloudinary) */
@@ -279,6 +246,6 @@ export class DiseasesService {
     }
     await this.cloudinaryService.deleteImage(publicId);
     disease.images = disease.images.filter((img) => img.publicId !== publicId);
-    return this.stripEmbedding(await this.diseasesRepository.save(disease));
+    return this.diseasesRepository.save(disease);
   }
 }

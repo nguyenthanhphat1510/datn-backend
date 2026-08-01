@@ -1,63 +1,40 @@
-# Thiết lập Atlas Vector Search cho collection `diseases`
+# Chẩn đoán bệnh: KHÔNG dùng Atlas Vector Search nữa
 
-Nhánh `trieu_chung` của chatbot dùng **MongoDB Atlas Vector Search** để tìm bệnh
-gần nghĩa nhất với mô tả triệu chứng của người dùng (RAG). Để `$vectorSearch`
-chạy được, **bắt buộc** phải tạo một Vector Search Index trên Atlas.
+> **Đã gỡ.** Trước đây collection `diseases` có trường `embedding` (sinh từ
+> `symptoms`) và một index `disease_vector_index` trên Atlas để tìm bệnh gần
+> nghĩa với **cả đoạn** mô tả của người dùng. Cả trường lẫn nhánh code đó đã bị
+> xóa. **Nếu index `disease_vector_index` còn trên Atlas thì xóa đi cho sạch** —
+> không còn code nào gọi tới, và collection cũng không còn field `embedding`.
 
-> Index này tạo **một lần** trên Atlas UI. Code không tự tạo được (cần quyền vào
-> tài khoản Atlas). Nếu chưa tạo, chatbot vẫn chạy nhưng nhánh chẩn đoán sẽ trả
-> lời an toàn ("mình chưa nhận ra...") và log lỗi vector search trong console.
+## Giờ chẩn đoán bằng gì
 
-## Thông số đã chốt (phải khớp với code)
+Chấm điểm **theo từng chiều** trên collection `disease_dim_chunks`:
 
-| Thông số | Giá trị | Khai báo ở đâu trong code |
+- Mỗi bệnh có tối đa 5 chunk, mỗi chunk là mô tả bệnh đó theo MỘT chiều
+  (`viTri`, `hinhDang`, `mauSac`, `phanBo`, `giaiDoan` — xem `DISEASE_DIMS`).
+- Mỗi chunk có `embedding` riêng của `content`.
+- `DimScoringService` **nạp hết chunk vào RAM rồi tự tính dot product**, nên
+  **không cần Vector Search Index nào cả**: chỉ có ~25 chunk, nạp hết còn nhanh
+  hơn round-trip sang Atlas cho từng chiều.
 
-|---|---|---|
-| Model embedding | `gemini-embedding-001` | `EMBEDDING_MODEL` — embedding.service.ts |
-| Số chiều | **768** | `EMBEDDING_DIM` — embedding.service.ts |
-| Hàm khoảng cách | `cosine` | (vector đã được L2-normalize) |
-| Tên index | `disease_vector_index` | `DISEASE_VECTOR_INDEX` — chatbot.service.ts |
-| Field chứa vector | `embedding` | disease.entity.ts |
+Lý do đổi: nông dân tả rời rạc từng lượt ("lá có đốm" → "màu nâu" → "rải rác"),
+nên phải so ĐÚNG CHIỀU với ĐÚNG CHIỀU. Embed cả đoạn thì câu hai chữ "màu nâu"
+bị vector của cả đoạn nhấn chìm.
 
-## Các bước tạo index
+## Quản lý chunk
 
-1. Đăng nhập [MongoDB Atlas](https://cloud.mongodb.com) → chọn cluster `Cluster0`.
-2. Vào tab **Atlas Search** (hoặc **Search & Vector Search**).
-3. Bấm **Create Search Index** → chọn loại **Vector Search** (KHÔNG phải Search thường).
-4. Chọn:
-   - Database: `DATN`
-   - Collection: `diseases`
-   - Index Name: `disease_vector_index`
-5. Dán JSON định nghĩa sau:
+Trang admin **"Chiều nhận dạng"** (`/disease-dims`) — mỗi bệnh một thẻ, 5 ô theo
+5 chiều, ô nào thiếu thì báo đỏ. Lưu ô nào là **sinh lại vector ô đó ngay**; embed
+lỗi thì **báo lỗi và không lưu**, chứ không lưu vector rỗng (chunk có `content`
+mà thiếu `embedding` sẽ bị bỏ qua khi chấm điểm → bệnh bị chấm thiếu chiều mà
+không có dấu hiệu gì).
 
-```json
-{
-  "fields": [
-    {
-      "type": "vector",
-      "path": "embedding",
-      "numDimensions": 768,
-      "similarity": "cosine"
-    }
-  ]
-}
-```
+Nút **"Sinh lại vector thiếu"** quét toàn bộ chunk hỏng/thiếu vector và embed lại
+— dùng khi lần trước hết quota Gemini giữa chừng (free tier tính theo NGÀY).
 
-6. Bấm **Create** và đợi trạng thái index chuyển sang **Active** (vài phút).
-
-## Sau khi tạo
-
-- Các bệnh **tạo/sửa qua admin** sẽ tự sinh `embedding` (768 chiều) và được index.
-- Bệnh **đã tạo trước khi có embedding** sẽ có `embedding: []` → không match được.
-  Cần mở từng bệnh trong admin và **Lưu lại** (hoặc đổi nhẹ rồi lưu) để sinh embedding.
-- Thử: vào chatbot, mô tả một triệu chứng có trong `symptoms` của một bệnh →
-  bot sẽ chẩn đoán và gợi ý thuốc.
-
-## Lưu ý
-
-- Atlas tier **M0 (free)** có hỗ trợ Vector Search.
-- Nếu đổi `EMBEDDING_DIM` trong code, phải xóa & tạo lại index với `numDimensions` mới,
-  đồng thời re-embed lại toàn bộ bệnh (lưu lại trong admin).
+`symptoms` trong collection `diseases` **vẫn giữ**, nhưng chỉ để HIỂN THỊ (trang
+bệnh lúa, prompt trả lời "bệnh X có triệu chứng gì", kết quả nhận diện ảnh) —
+không tham gia chấm điểm nữa.
 
 ---
 

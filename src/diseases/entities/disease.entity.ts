@@ -47,11 +47,16 @@ export class Disease {
   @Column({ type: 'array', default: [] })
   images: { url: string; publicId: string }[];
 
-  // Vector embedding (gemini-embedding-001, 768 chiều) sinh từ name + symptoms +
-  // description. Dùng cho Atlas Vector Search ở nhánh trieu_chung của chatbot.
-  // Cập nhật mỗi khi tạo/sửa bệnh. Không trả về API công khai.
-  @Column({ type: 'array', default: [] })
-  embedding: number[];
+  // KHÔNG có trường `embedding` ở đây (đã gỡ).
+  //
+  // Trước kia bệnh có một vector sinh từ `symptoms` để chatbot vector-search trên
+  // CẢ ĐOẠN mô tả. Cách đó đã được thay bằng chấm điểm THEO TỪNG CHIỀU trên
+  // collection `disease_dim_chunks` — xem DimScoringService. Giữ lại vector cũ chỉ
+  // tổ tốn một lần gọi API mỗi lần sửa bệnh mà không ai đọc.
+  //
+  // `symptoms` thì VẪN GIỮ: nó là văn mô tả cho người đọc (trang bệnh lúa, prompt
+  // trả lời "bệnh X có triệu chứng gì", kết quả nhận diện ảnh), khác hẳn chunk
+  // theo chiều vốn viết cụt để phân biệt bệnh.
 
   @Column({ default: true })
   isActive: boolean;

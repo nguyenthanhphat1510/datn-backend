@@ -1,4 +1,13 @@
 /**
+ * ⚠️ ĐÃ LỖI THỜI — ĐỪNG CHẠY. Giữ lại chỉ để tra lịch sử.
+ *
+ * Trường `diseases.embedding` đã bị GỠ cùng nhánh vector search trên cả đoạn mô
+ * tả. Chạy script này sẽ ghi trở lại một field mà không code nào đọc, chỉ tổ phí
+ * quota Gemini. Chẩn đoán giờ chấm theo chiều trên `disease_dim_chunks` — muốn
+ * sinh lại vector thì vào admin → "Chiều nhận dạng" → "Sinh lại vector thiếu",
+ * hoặc gọi `POST /disease-dims/re-embed-missing`.
+ *
+ * --- Mô tả gốc ---
  * Re-embed TOÀN BỘ bệnh trong DB bằng công thức MỚI: chỉ dùng trường `symptoms`
  * (bỏ name + description), khớp DiseasesService.buildEmbeddingText sau khi đổi.
  *

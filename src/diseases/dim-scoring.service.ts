@@ -11,6 +11,13 @@ import {
   EMBEDDING_DIM,
 } from '../common/embedding/embedding.service';
 
+/**
+ * Tên Atlas Vector Search Index trên collection `disease_dim_chunks`.
+ * Tạo bằng scripts/create-dim-chunk-index.ts — chưa tạo thì mọi lượt chấm điểm
+ * trả rỗng và bot không chẩn được bệnh nào.
+ */
+export const DIM_CHUNK_VECTOR_INDEX = 'dim_chunk_vector_index';
+
 /** Mô tả của người dùng đã tách theo chiều. Mỗi chiều là MẢNG các cụm rời. */
 export type SymptomSlots = Partial<Record<DiseaseDim, string[]>>;
 
@@ -49,10 +56,17 @@ export interface DiseaseScore {
  * bệnh), ở đây thay bằng so embedding cùng chiều. Đổi được: không cần bảng enum
  * triệu chứng, không gán trọng số tay. Đổi lại: chunk phải viết đủ phân biệt.
  *
- * KHÔNG dùng $vectorSearch: chỉ có ~25 chunk (5 bệnh × 5 chiều) nên nạp hết vào
- * bộ nhớ rồi tự tính dot product vừa nhanh hơn (không round-trip Atlas cho từng
- * chiều), vừa khỏi phải tạo và bảo trì search index. Chunk đã normalize sẵn nên
- * dot product = cosine.
+ * Chấm điểm bằng $vectorSearch của Atlas (index `dim_chunk_vector_index`, tạo
+ * bằng scripts/create-dim-chunk-index.ts). Mỗi chiều người dùng nói là MỘT truy
+ * vấn, lọc `chieu` ngay trong $vectorSearch để chỉ so chiều với đúng chiều.
+ *
+ * ⚠️ THANG ĐIỂM: $vectorSearch với similarity `cosine` trả về (1+cos)/2 ∈ [0,1],
+ * KHÔNG phải cosine thô. Mọi ngưỡng trong diagnosis-flow.ts đã quy theo thang này
+ * — đừng đem số đo của các script cũ (cosine thô) so trực tiếp.
+ *
+ * `rankDiscriminativeDims` vẫn đọc vector thô từ `loadChunks`: nó so chunk VỚI
+ * chunk (không có vector truy vấn của người dùng), việc mà $vectorSearch không
+ * làm được.
  */
 @Injectable()
 export class DimScoringService {
@@ -66,6 +80,18 @@ export class DimScoringService {
 
   /** TTL cache 5 phút — admin sửa chunk thì chậm nhất 5 phút là bot dùng bản mới. */
   private static readonly CACHE_TTL_MS = 5 * 60 * 1000;
+
+  /**
+   * `limit` của $vectorSearch mỗi chiều — phải ≥ SỐ BỆNH trong DB.
+   *
+   * Không phải "top-k bệnh giống nhất": điểm tổng là TRUNG BÌNH qua các chiều, nên
+   * bệnh rớt khỏi kết quả một chiều sẽ được tính trung bình trên ít chiều hơn và
+   * điểm nó cao lên/thấp xuống một cách vô nghĩa. Đặt dư để lấy về đủ cả bảng.
+   */
+  private static readonly MAX_DISEASES = 50;
+
+  /** Vùng quét ANN — Atlas khuyến nghị lớn hơn hẳn `limit`. */
+  private static readonly NUM_CANDIDATES = 200;
 
   constructor(
     @InjectRepository(DiseaseDimChunk)
@@ -107,37 +133,42 @@ export class DimScoringService {
     if (dimsSaid.length === 0) return [];
     if (!this.embeddingService.enabled) return [];
 
-    const byDisease = await this.loadChunks();
-    if (byDisease.size === 0) return [];
-
     const vectors = await this.embedSlotValues(slots, dimsSaid);
     if (vectors.size === 0) return [];
 
-    const scores: DiseaseScore[] = [];
-    for (const [slug, { name, dims }] of byDisease) {
-      const perDim: Partial<Record<DiseaseDim, number>> = {};
+    // Tên bệnh để trả kết quả — $vectorSearch trả về chunk, chunk có sẵn
+    // diseaseName nên không cần join, nhưng bệnh KHÔNG xuất hiện ở chiều nào thì
+    // cũng không cần tên.
+    const perDimByDisease = new Map<
+      string,
+      { name: string; perDim: Partial<Record<DiseaseDim, number>> }
+    >();
 
-      for (const dim of dimsSaid) {
-        const chunkVec = dims.get(dim);
-        if (!chunkVec) continue; // bệnh này không có chunk chiều đó
+    for (const dim of dimsSaid) {
+      // Chấm trên KHỐI LIỀN của cả chiều, không băm nhỏ.
+      //
+      // Vì sao: chunk trong DB viết cả câu ("màu vàng xám nhạt RỒI khô bạc
+      // trắng"), nên so một mảnh hai chữ với cả câu là lệch cỡ. Tệ hơn, mảnh
+      // rời mất hết diễn tiến — "màu vàng" trơ trọi khớp Đốm nâu, "xanh xám"
+      // trơ trọi khớp Đạo ôn lá, nên Bạc lá thua ở chính chiều nó đặc trưng
+      // nhất. Đo trên 8 ca: băm nhỏ 5/8 đúng, giữ khối 8/8
+      // (scripts/_measure-slot-nguyen-khoi.ts).
+      const khoi = this.gopCum(slots[dim]);
+      const qv = khoi ? vectors.get(khoi) : undefined;
+      if (!qv) continue;
 
-        // Chấm trên KHỐI LIỀN của cả chiều, không băm nhỏ.
-        //
-        // Vì sao: chunk trong DB viết cả câu ("màu vàng xám nhạt RỒI khô bạc
-        // trắng"), nên so một mảnh hai chữ với cả câu là lệch cỡ. Tệ hơn, mảnh
-        // rời mất hết diễn tiến — "màu vàng" trơ trọi khớp Đốm nâu, "xanh xám"
-        // trơ trọi khớp Đạo ôn lá, nên Bạc lá thua ở chính chiều nó đặc trưng
-        // nhất. Đo trên 8 ca: băm nhỏ 5/8 đúng, giữ khối 8/8
-        // (scripts/_measure-slot-nguyen-khoi.ts).
-        //
-        // `mergeSlots` giữ mỗi chiều đúng MỘT giá trị (lượt sau ghi đè lượt
-        // trước) nên ở đây không còn cụm rời nào để xét thêm.
-        const khoi = this.gopCum(slots[dim]);
-        const qv = khoi ? vectors.get(khoi) : undefined;
-
-        if (qv) perDim[dim] = this.dot(qv, chunkVec);
+      for (const hit of await this.searchDim(dim, qv)) {
+        let entry = perDimByDisease.get(hit.slug);
+        if (!entry) {
+          entry = { name: hit.name, perDim: {} };
+          perDimByDisease.set(hit.slug, entry);
+        }
+        entry.perDim[dim] = hit.score;
       }
+    }
 
+    const scores: DiseaseScore[] = [];
+    for (const [slug, { name, perDim }] of perDimByDisease) {
       const vals = Object.values(perDim);
       if (vals.length === 0) continue;
 
@@ -150,6 +181,67 @@ export class DimScoringService {
     }
 
     return scores.sort((a, b) => b.score - a.score);
+  }
+
+  /**
+   * $vectorSearch trong PHẠM VI một chiều — trả điểm của MỌI bệnh có chunk chiều đó.
+   *
+   * `limit` = MAX_DISEASES chứ không phải top-3: `scoreDiseases` lấy TRUNG BÌNH
+   * qua các chiều, nên bệnh nào rớt khỏi kết quả một chiều là mất điểm chiều đó và
+   * trung bình tính trên ít chiều hơn — sai lệch âm thầm. Phải lấy về đủ cả bảng.
+   *
+   * `numCandidates` cao hơn hẳn limit theo khuyến nghị Atlas (ANN cần vùng quét
+   * rộng hơn số kết quả); collection chỉ ~25 doc nên chi phí không đáng kể.
+   *
+   * Lỗi (chưa tạo index, Atlas trục trặc) → trả rỗng và log: chiều đó không có
+   * điểm, `scoreDiseases` vẫn chấm được bằng các chiều còn lại.
+   */
+  private async searchDim(
+    dim: DiseaseDim,
+    queryVector: number[],
+  ): Promise<{ slug: string; name: string; score: number }[]> {
+    try {
+      const rows = (await this.chunksRepository
+        .aggregate([
+          {
+            $vectorSearch: {
+              index: DIM_CHUNK_VECTOR_INDEX,
+              path: 'embedding',
+              queryVector,
+              // Lọc NGAY trong $vectorSearch, không phải $match sau: lọc sau thì
+              // top-k đã bị chunk của các chiều khác chiếm chỗ.
+              filter: { chieu: { $eq: dim }, isActive: { $ne: false } },
+              numCandidates: DimScoringService.NUM_CANDIDATES,
+              limit: DimScoringService.MAX_DISEASES,
+            },
+          },
+          {
+            $project: {
+              diseaseSlug: 1,
+              diseaseName: 1,
+              score: { $meta: 'vectorSearchScore' },
+            },
+          },
+        ])
+        .toArray()) as Array<{
+        diseaseSlug: string;
+        diseaseName: string;
+        score: number;
+      }>;
+
+      return rows.map((r) => ({
+        slug: r.diseaseSlug,
+        name: r.diseaseName,
+        score: r.score,
+      }));
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      this.logger.error(
+        `$vectorSearch chiều ${dim} thất bại (đã chạy scripts/create-dim-chunk-index.ts ` +
+          `để tạo index "${DIM_CHUNK_VECTOR_INDEX}" chưa?): ${msg}`,
+      );
+      return [];
+    }
   }
 
   /**
@@ -230,8 +322,8 @@ export class DimScoringService {
       const vecs = candidates.map((c) => c.dims.get(dim));
 
       // Có ứng viên thiếu chunk chiều này → hỏi xong cũng không so đủ được, nên
-      // xếp CUỐI (spread âm) thay vì loại hẳn: nhánh gọi có thể vẫn cần hỏi vì đây
-      // là chiều BẮT BUỘC (xem REQUIRED_DIMS trong diagnosis-flow).
+      // xếp CUỐI (spread âm) thay vì loại hẳn: nhánh gọi có thể vẫn cần hỏi khi đã
+      // hết chiều khác (xem ASKABLE_DIMS trong diagnosis-flow).
       if (vecs.some((v) => !v)) {
         ranked.push({ dim, spread: -1 });
         continue;

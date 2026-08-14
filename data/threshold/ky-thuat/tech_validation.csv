@@ -1,0 +1,61 @@
+text,label,kind
+Trước khi sạ đất ngâm nước lâu quá có sao không,in_scope,
+Ruộng phải làm phẳng cỡ nào là đạt,in_scope,
+Đất sau khi cày xong bao lâu thì được sạ,in_scope,
+Mỗi công đất sạ bao nhiêu ký giống là vừa,in_scope,
+Ngâm ủ giống theo hướng dẫn nào,in_scope,
+Sạ hàng thì khoảng cách hàng bao nhiêu là chuẩn,in_scope,
+Sạ cụm cách nhau mấy phân,in_scope,
+Hạt giống lúc sạ nên vùi sâu cỡ nào,in_scope,
+Lúa mới sạ được mấy ngày thì nên giữ nước,in_scope,
+Giai đoạn nào trong ruộng nên rút nước khô,in_scope,
+Trước khi gặt bao lâu thì rút nước ruộng,in_scope,
+Bón lót gồm những loại phân gì,in_scope,
+Đất chua nhiều thì bón vôi bao nhiêu,in_scope,
+Vụ đông xuân bón đạm bao nhiêu một ha,in_scope,
+Sạ lúa có vùi phân thì giảm đạm bao nhiêu,in_scope,
+Bón thúc lần 1 là mấy ngày sau sạ,in_scope,
+Bón thúc lần 2 gồm phân gì,in_scope,
+Bón thúc lần 3 tỷ lệ đạm kali bao nhiêu,in_scope,
+Dùng bảng so màu lá để làm gì,in_scope,
+Phun thuốc sâu bệnh theo nguyên tắc nào,in_scope,
+Ưu tiên loại thuốc bảo vệ thực vật nào,in_scope,
+Lúa chín bao nhiêu phần trăm thì gặt,in_scope,
+Gặt xong sấy trong bao lâu,in_scope,
+Lúa thương phẩm sấy đạt độ ẩm bao nhiêu,in_scope,
+Lúa giống cần sấy khô tới độ ẩm nào,in_scope,
+Bảo quản lúa nên dùng kho kiểu gì,in_scope,
+Có nên đốt rơm sau khi gặt không,in_scope,
+Rơm ướt thì nên xử lý sao,in_scope,
+Gốc rạ sau gặt xử lý thế nào cho mau phân hủy,in_scope,
+Vụ hè thu xử lý gốc rạ có khác đông xuân không,in_scope,
+Giống lúa nào chịu mặn tốt cho vùng ven biển,out_of_scope,khong_co_trong_tai_lieu
+Rầy nâu chích hút thì xịt thuốc gì,out_of_scope,khong_co_trong_tai_lieu
+Cỏ lồng vực trong ruộng diệt bằng cách nào,out_of_scope,khong_co_trong_tai_lieu
+Kỹ thuật cấy lúa bằng tay có khác sạ không,out_of_scope,khong_co_trong_tai_lieu
+Mô hình lúa tôm nuôi kết hợp ra sao,out_of_scope,khong_co_trong_tai_lieu
+Trồng lúa hữu cơ có quy trình riêng không,out_of_scope,khong_co_trong_tai_lieu
+Ốc bươu vàng cắn phá mạ thì diệt bằng thuốc gì,out_of_scope,khong_co_trong_tai_lieu
+Giống ST25 gieo sạ có gì khác giống thường,out_of_scope,khong_co_trong_tai_lieu
+Chi phí thuê máy gặt đập liên hợp bao nhiêu một công,out_of_scope,khong_co_trong_tai_lieu
+Phân bón lá có nên phun bổ sung không,out_of_scope,khong_co_trong_tai_lieu
+Lúa bị đổ ngã gần thu hoạch xử lý sao,out_of_scope,khong_co_trong_tai_lieu
+Ruộng nhiễm phèn nặng cải tạo bằng cách nào,out_of_scope,khong_co_trong_tai_lieu
+Trồng lúa nổi mùa nước lũ kỹ thuật ra sao,out_of_scope,khong_co_trong_tai_lieu
+Máy bay phun thuốc có hiệu quả hơn phun tay không,out_of_scope,khong_co_trong_tai_lieu
+Xen canh lúa với cây màu có được không,out_of_scope,khong_co_trong_tai_lieu
+Kỹ thuật làm mạ khay để cấy máy,out_of_scope,khong_co_trong_tai_lieu
+Chuột cắn phá lúa giai đoạn đẻ nhánh diệt sao,out_of_scope,khong_co_trong_tai_lieu
+Lúa bị nghẹt rễ do ngộ độc hữu cơ xử lý thế nào,out_of_scope,khong_co_trong_tai_lieu
+Giá phân urê hiện nay bao nhiêu một bao,out_of_scope,khong_co_trong_tai_lieu
+Nuôi cá trong ruộng lúa có ảnh hưởng năng suất không,out_of_scope,khong_co_trong_tai_lieu
+Tưới nhỏ giọt cho lúa có áp dụng được không,out_of_scope,khong_co_trong_tai_lieu
+Trồng lúa theo hướng giảm phát thải khí nhà kính thế nào,out_of_scope,khong_co_trong_tai_lieu
+Canh tác lúa 3 vụ liên tục có ảnh hưởng đất không,out_of_scope,khong_co_trong_tai_lieu
+Máy cấy có phù hợp với ruộng ĐBSCL không,out_of_scope,khong_co_trong_tai_lieu
+Kỹ thuật ngâm ủ giống chịu ngập úng ra sao,out_of_scope,khong_co_trong_tai_lieu
+Bón phân theo công nghệ 4.0 áp dụng được chưa,out_of_scope,khong_co_trong_tai_lieu
+Giống lúa thơm xuất khẩu cần chăm sóc khác gì,out_of_scope,khong_co_trong_tai_lieu
+Trị bệnh vàng lùn lùn xoắn lá bằng cách nào,out_of_scope,khong_co_trong_tai_lieu
+Làm đất tối thiểu có áp dụng cho lúa được không,out_of_scope,khong_co_trong_tai_lieu
+Trồng xen lúa với đậu nành cải tạo đất được không,out_of_scope,khong_co_trong_tai_lieu

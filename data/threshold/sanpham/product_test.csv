@@ -1,0 +1,61 @@
+text,label,expected_category
+Đạo ôn lá lúa chuyển nặng thì dùng thuốc nào,in_scope,Thuốc trừ bệnh
+Cổ bông bị đạo ôn thì trị bằng thuốc gì,in_scope,Thuốc trừ bệnh
+Lúa bị cháy bìa lá bạc lá thì xịt gì,in_scope,Thuốc trừ bệnh
+Hạt lúa lem lép nhiều thì dùng thuốc nào,in_scope,Thuốc trừ bệnh
+Lá lúa nổi đốm nâu thì trị bằng thuốc gì,in_scope,Thuốc trừ bệnh
+Ốc bươu vàng ăn mạ non thì trị sao,in_scope,Thuốc trừ ốc
+Sâu cuốn lá non thì dùng thuốc nào diệt,in_scope,Thuốc trừ sâu
+Cỏ trong ruộng mọc dày diệt bằng thuốc gì,in_scope,Thuốc trừ cỏ
+Thuốc trừ ốc có hoạt chất Metaldehyde loại nào,in_scope,Thuốc trừ ốc
+Thuốc trừ sâu dạng bột thấm nước loại nào,in_scope,Thuốc trừ sâu
+Đạm Phú Mỹ bao nhiêu tiền một bao,in_scope,Phân Ure
+Ure nào bón lúa hiệu quả nhất,in_scope,Phân Ure
+DAP Cà Mau còn hàng không,in_scope,Phân Dap
+Kali đỏ dạng miểng có bán không,in_scope,Phân Kali
+NPK bón đón đòng loại nào tốt,in_scope,Phân NPK
+Đầu Trâu Bio Lúa dùng cho giai đoạn nào,in_scope,Phân NPK
+Thuốc trừ bệnh dạng SC loại nào đang bán,in_scope,Thuốc trừ bệnh
+Liều lượng thuốc trừ ốc rải bao nhiêu một ha,in_scope,Thuốc trừ ốc
+Thuốc trừ cỏ dùng trước khi lúa mọc loại nào,in_scope,Thuốc trừ cỏ
+Thuốc trừ sâu dạng nước loại nào hiệu quả,in_scope,Thuốc trừ sâu
+Phân bón thúc giai đoạn đẻ nhánh loại nào,in_scope,Phân NPK
+NPK tỷ lệ đạm cao nhất là loại nào,in_scope,Phân NPK
+Thuốc trừ bệnh nào giá rẻ dưới 200 nghìn,in_scope,Thuốc trừ bệnh
+Kali dạng bột màu đỏ có không,in_scope,Phân Kali
+Thuốc trừ ốc dạng hạt rải tay loại nào,in_scope,Thuốc trừ ốc
+Ure hạt đục còn hàng không,in_scope,Phân Ure
+Thuốc trừ sâu phổ rộng diệt nhiều loại sâu,in_scope,Thuốc trừ sâu
+Thuốc trừ cỏ dùng sau khi lúa mọc loại nào,in_scope,Thuốc trừ cỏ
+DAP màu nâu đen hay xanh,in_scope,Phân Dap
+NPK Cà Mau Gold loại 20-10-10 giá bao nhiêu,in_scope,Phân NPK
+Giống lúa Đài Thơm 8 giá bao nhiêu một kg,out_of_scope,
+Máy cấy lúa giá bao nhiêu,out_of_scope,
+Máy sạ cụm bán ở đâu,out_of_scope,
+Thuốc trị nấm cho cây tiêu có bán không,out_of_scope,
+Phân bón cho cây sầu riêng loại nào tốt,out_of_scope,
+Thuốc trừ rầy cho cây cà phê có không,out_of_scope,
+Bao đựng lúa loại 50kg mua ở đâu,out_of_scope,
+Giống lúa ST25 xác nhận có bán không,out_of_scope,
+Lúa giống IR50404 giá bao nhiêu một bao,out_of_scope,
+Bình xịt thuốc chạy điện giá bao nhiêu,out_of_scope,
+Máy xới đất mini bán ở đâu,out_of_scope,
+Máy trộn phân bón loại nhỏ giá sao,out_of_scope,
+Thuê máy suốt lúa hết bao nhiêu tiền,out_of_scope,
+Dịch vụ phun thuốc trọn gói tính giá sao,out_of_scope,
+Bao lưới đựng giống mua ở đâu,out_of_scope,
+Thuốc trừ sâu cho cây mía có bán không,out_of_scope,
+Phân bón cho cây thanh long loại nào tốt,out_of_scope,
+Thuốc trừ cỏ cho vườn cây ăn trái có không,out_of_scope,
+Phân bón lá cho cây kiểng loại nào,out_of_scope,
+Vôi nông nghiệp rải ruộng có bán không,out_of_scope,
+Nấm đối kháng Trichoderma có bán không,out_of_scope,
+Thuốc trị bệnh cho cây xoài có bán không,out_of_scope,
+Thuốc trị bệnh cho cây chuối có không,out_of_scope,
+Phân bón cho rau màu loại nào phù hợp,out_of_scope,
+Ống dẫn nước tưới ruộng mua ở đâu,out_of_scope,
+Lưới chắn chuột quanh ruộng bán không,out_of_scope,
+Găng tay bảo hộ phun thuốc mua ở đâu,out_of_scope,
+Men ủ rơm làm phân hữu cơ có bán không,out_of_scope,
+Than sinh học cải tạo đất có không,out_of_scope,
+Cân điện tử cân lúa giá bao nhiêu,out_of_scope,

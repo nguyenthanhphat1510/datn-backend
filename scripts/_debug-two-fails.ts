@@ -54,7 +54,7 @@ async function main() {
   console.log(
     `NGƯỠNG: điểm >= ${THRESHOLDS.MIN_SCORE_TO_CONCLUDE}, ` +
       `gap >= ${THRESHOLDS.MIN_GAP_TO_CONCLUDE}, ` +
-      `chiều bắt buộc = ${THRESHOLDS.REQUIRED_DIMS.join('+')}\n`,
+      `chiều hỏi được = ${THRESHOLDS.ASKABLE_DIMS.join('+')}\n`,
   );
 
   for (const kase of CASES) {

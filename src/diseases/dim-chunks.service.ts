@@ -33,7 +33,7 @@ export interface DimChunkView {
   updatedAt: Date;
 }
 
-/** Toàn cảnh 5 chiều của một bệnh — chiều nào chưa có thì `chunk` là null. */
+/** Toàn cảnh 4 chiều của một bệnh — chiều nào chưa có thì `chunk` là null. */
 export interface DiseaseDimsView {
   diseaseSlug: string;
   diseaseName: string;
@@ -112,7 +112,7 @@ export class DimChunksService {
     this.dimScoringService.invalidateCache();
   }
 
-  /** 5 chiều của một bệnh (kể cả chiều chưa có chunk) — cho trang admin. */
+  /** 4 chiều của một bệnh (kể cả chiều chưa có chunk) — cho trang admin. */
   async findByDiseaseSlug(slug: string): Promise<DiseaseDimsView> {
     // Qua DiseasesService để 404 đúng khi slug sai, thay vì trả về 5 ô rỗng của
     // một bệnh không tồn tại.

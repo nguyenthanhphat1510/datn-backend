@@ -230,7 +230,7 @@ function main() {
         role: 'assistant',
         content: 'Khớp với nhiều bệnh gần giống nhau...' + svc.encodeState(stateDayDu),
       },
-      { role: 'user', content: CHOICE_PREFIX + 'Đạo ôn lá' },
+      { role: 'user', content: CHOICE_PREFIX + 'dao-on-la' },
       { role: 'assistant', content: 'Đây là bệnh Đạo ôn lá. Bạn nên phun...' + END },
       { role: 'user', content: 'còn ruộng bên kia hạt bị lép thì sao' },
     ];
@@ -309,18 +309,16 @@ function main() {
     );
   }
 
-  console.log('\n=== 8. Chọn THẺ BỆNH → reset, không trộn với slot cũ ===');
+  console.log('\n=== 8. Chọn THẺ BỆNH → đọc ra SLUG để trả thẳng bệnh đó ===');
   {
-    // Chọn thẻ nghĩa là "đúng bệnh này", KHÁC hẳn tả thêm. Nếu để mô tả của thẻ
-    // cộng dồn vào slot cũ thì thành trộn đặc trưng bệnh vừa chọn với triệu chứng
-    // đã tả → chấm điểm ra kết quả khác.
-    const cauThe = `${CHOICE_PREFIX}trên phiến lá, hình thoi, viền nâu giữa màu xám tro`;
+    // Bấm thẻ là câu trả lời CUỐI, không phải mô tả mới: thẻ gửi lên slug, service
+    // nạp đúng bệnh đó ra trả lời chứ không chấm điểm lại (xem CHOICE_PREFIX).
+    const cauThe = `${CHOICE_PREFIX}dao-on-la`;
 
     kiem('nhận ra câu do bấm thẻ bệnh', parseChoiceQuery(cauThe) !== null, cauThe);
     kiem(
-      'cắt tiền tố ra được mô tả sạch',
-      parseChoiceQuery(cauThe) ===
-        'trên phiến lá, hình thoi, viền nâu giữa màu xám tro',
+      'cắt tiền tố ra được đúng slug',
+      parseChoiceQuery(cauThe) === 'dao-on-la',
       `${parseChoiceQuery(cauThe)}`,
     );
     kiem(

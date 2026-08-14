@@ -19,13 +19,6 @@ export class GeminiKeysService {
   /** Mỗi key một client, giữ đúng thứ tự ưu tiên. */
   private readonly clients: GoogleGenAI[] = [];
 
-  /**
-   * Key đang dùng. Chuyển sang key sau khi key hiện tại hết quota, và GIỮ NGUYÊN
-   * ở đó — quota tính theo ngày nên quay lại key cũ ngay chỉ tốn thêm một request
-   * lỗi cho mỗi lần gọi.
-   */
-  private current = 0;
-
   /** Tên biến môi trường của từng key, chỉ để ghi log cho dễ lần. */
   private readonly names: string[] = [];
 
@@ -58,7 +51,13 @@ export class GeminiKeysService {
   }
 
   /**
-   * Chạy `goi` với key hiện tại; nếu lỗi vì HẾT QUOTA thì thử lần lượt các key còn lại.
+   * Chạy `goi` với key chính; nếu lỗi vì HẾT QUOTA thì thử lần lượt các key dự phòng.
+   *
+   * LUÔN bắt đầu lại từ key đầu tiên ở mỗi lần gọi, không ghi nhớ key đã chuyển:
+   * quota Gemini reset theo ngày, mà tiến trình backend chạy xuyên ngày, nên nếu
+   * ghim vào key dự phòng thì key chính có quota mới cũng không bao giờ được dùng lại.
+   * Giá phải trả là một request lỗi 429 thừa cho mỗi lần gọi trong lúc key chính
+   * đang cạn — chấp nhận được, đổi lấy việc key chính tự hồi.
    *
    * Chỉ đổi key khi lỗi đúng là hết quota/quá tải (429, 503, RESOURCE_EXHAUSTED).
    * Lỗi khác — key sai, mạng hỏng, prompt không hợp lệ — ném ra ngay: đổi key
@@ -73,18 +72,11 @@ export class GeminiKeysService {
 
     let loiCuoi: unknown;
 
-    // Bắt đầu từ key đang dùng, đi vòng hết các key rồi thôi.
-    for (let i = 0; i < this.clients.length; i++) {
-      const idx = (this.current + i) % this.clients.length;
-
+    for (let idx = 0; idx < this.clients.length; idx++) {
       try {
         const ketQua = await goi(this.clients[idx]);
-        // Thành công bằng key khác → ghi nhận để các lần sau khỏi thử lại key hỏng.
-        if (idx !== this.current) {
-          this.logger.warn(
-            `${this.names[this.current]} hết quota → chuyển sang ${this.names[idx]}`,
-          );
-          this.current = idx;
+        if (idx > 0) {
+          this.logger.warn(`Đã dùng key dự phòng ${this.names[idx]}`);
         }
         return ketQua;
       } catch (err) {

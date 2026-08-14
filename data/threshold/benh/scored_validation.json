@@ -1,0 +1,587 @@
+[
+  {
+    "label": "dao-on-la",
+    "soChieu": 4,
+    "top1Label": "dao-on-la",
+    "top1Score": 0.8633379638195038,
+    "top2Label": "bac-la-chay-bia-la",
+    "top2Score": 0.851346954703331,
+    "margin": 0.01199100911617279
+  },
+  {
+    "label": "dao-on-la",
+    "soChieu": 4,
+    "top1Label": "dao-on-la",
+    "top1Score": 0.8695918172597885,
+    "top2Label": "dom-nau",
+    "top2Score": 0.8485180884599686,
+    "margin": 0.021073728799819946
+  },
+  {
+    "label": "dao-on-la",
+    "soChieu": 4,
+    "top1Label": "dao-on-la",
+    "top1Score": 0.8583123087882996,
+    "top2Label": "dao-on-co-bong",
+    "top2Score": 0.8560104072093964,
+    "margin": 0.0023019015789031982
+  },
+  {
+    "label": "dao-on-la",
+    "soChieu": 4,
+    "top1Label": "dao-on-la",
+    "top1Score": 0.8821291029453278,
+    "top2Label": "dom-nau",
+    "top2Score": 0.8650386482477188,
+    "margin": 0.017090454697608948
+  },
+  {
+    "label": "dao-on-la",
+    "soChieu": 4,
+    "top1Label": "dao-on-la",
+    "top1Score": 0.8701690435409546,
+    "top2Label": "dom-nau",
+    "top2Score": 0.8544687032699585,
+    "margin": 0.015700340270996094
+  },
+  {
+    "label": "dao-on-la",
+    "soChieu": 4,
+    "top1Label": "bac-la-chay-bia-la",
+    "top1Score": 0.8648637682199478,
+    "top2Label": "dom-nau",
+    "top2Score": 0.85918228328228,
+    "margin": 0.005681484937667847
+  },
+  {
+    "label": "dao-on-la",
+    "soChieu": 4,
+    "top1Label": "dao-on-la",
+    "top1Score": 0.8471343219280243,
+    "top2Label": "dom-nau",
+    "top2Score": 0.8458772599697113,
+    "margin": 0.0012570619583129883
+  },
+  {
+    "label": "dao-on-co-bong",
+    "soChieu": 4,
+    "top1Label": "dao-on-co-bong",
+    "top1Score": 0.8795598745346069,
+    "top2Label": "lem-lep-hat",
+    "top2Score": 0.8403945565223694,
+    "margin": 0.03916531801223755
+  },
+  {
+    "label": "dao-on-co-bong",
+    "soChieu": 4,
+    "top1Label": "dao-on-co-bong",
+    "top1Score": 0.8729130327701569,
+    "top2Label": "lem-lep-hat",
+    "top2Score": 0.8504243493080139,
+    "margin": 0.022488683462142944
+  },
+  {
+    "label": "dao-on-co-bong",
+    "soChieu": 4,
+    "top1Label": "dao-on-co-bong",
+    "top1Score": 0.8878379166126251,
+    "top2Label": "dom-nau",
+    "top2Score": 0.8628830909729004,
+    "margin": 0.02495482563972473
+  },
+  {
+    "label": "dao-on-co-bong",
+    "soChieu": 4,
+    "top1Label": "dao-on-co-bong",
+    "top1Score": 0.8708287924528122,
+    "top2Label": "lem-lep-hat",
+    "top2Score": 0.8535583019256592,
+    "margin": 0.017270490527153015
+  },
+  {
+    "label": "dao-on-co-bong",
+    "soChieu": 4,
+    "top1Label": "dao-on-co-bong",
+    "top1Score": 0.8536782264709473,
+    "top2Label": "lem-lep-hat",
+    "top2Score": 0.8489073216915131,
+    "margin": 0.004770904779434204
+  },
+  {
+    "label": "dao-on-co-bong",
+    "soChieu": 4,
+    "top1Label": "dao-on-co-bong",
+    "top1Score": 0.8847364038228989,
+    "top2Label": "lem-lep-hat",
+    "top2Score": 0.8499781638383865,
+    "margin": 0.03475823998451233
+  },
+  {
+    "label": "dao-on-co-bong",
+    "soChieu": 4,
+    "top1Label": "dao-on-co-bong",
+    "top1Score": 0.8685930669307709,
+    "top2Label": "lem-lep-hat",
+    "top2Score": 0.8501595258712769,
+    "margin": 0.01843354105949402
+  },
+  {
+    "label": "dao-on-co-bong",
+    "soChieu": 4,
+    "top1Label": "dao-on-co-bong",
+    "top1Score": 0.869103729724884,
+    "top2Label": "lem-lep-hat",
+    "top2Score": 0.8542355000972748,
+    "margin": 0.014868229627609253
+  },
+  {
+    "label": "dao-on-co-bong",
+    "soChieu": 4,
+    "top1Label": "dao-on-co-bong",
+    "top1Score": 0.8741682320833206,
+    "top2Label": "lem-lep-hat",
+    "top2Score": 0.8459568470716476,
+    "margin": 0.028211385011672974
+  },
+  {
+    "label": "bac-la-chay-bia-la",
+    "soChieu": 4,
+    "top1Label": "bac-la-chay-bia-la",
+    "top1Score": 0.8791812360286713,
+    "top2Label": "dao-on-la",
+    "top2Score": 0.8563915640115738,
+    "margin": 0.022789672017097473
+  },
+  {
+    "label": "bac-la-chay-bia-la",
+    "soChieu": 4,
+    "top1Label": "bac-la-chay-bia-la",
+    "top1Score": 0.871709942817688,
+    "top2Label": "dom-nau",
+    "top2Score": 0.8417740166187286,
+    "margin": 0.02993592619895935
+  },
+  {
+    "label": "bac-la-chay-bia-la",
+    "soChieu": 4,
+    "top1Label": "bac-la-chay-bia-la",
+    "top1Score": 0.8875652998685837,
+    "top2Label": "dom-nau",
+    "top2Score": 0.8608158528804779,
+    "margin": 0.026749446988105774
+  },
+  {
+    "label": "bac-la-chay-bia-la",
+    "soChieu": 4,
+    "top1Label": "bac-la-chay-bia-la",
+    "top1Score": 0.893595889210701,
+    "top2Label": "dom-nau",
+    "top2Score": 0.8720991015434265,
+    "margin": 0.021496787667274475
+  },
+  {
+    "label": "bac-la-chay-bia-la",
+    "soChieu": 4,
+    "top1Label": "bac-la-chay-bia-la",
+    "top1Score": 0.8826410919427872,
+    "top2Label": "dom-nau",
+    "top2Score": 0.8476505875587463,
+    "margin": 0.03499050438404083
+  },
+  {
+    "label": "bac-la-chay-bia-la",
+    "soChieu": 4,
+    "top1Label": "bac-la-chay-bia-la",
+    "top1Score": 0.8735696375370026,
+    "top2Label": "dao-on-la",
+    "top2Score": 0.852056622505188,
+    "margin": 0.021513015031814575
+  },
+  {
+    "label": "bac-la-chay-bia-la",
+    "soChieu": 4,
+    "top1Label": "bac-la-chay-bia-la",
+    "top1Score": 0.8860570341348648,
+    "top2Label": "dom-nau",
+    "top2Score": 0.8601097017526627,
+    "margin": 0.02594733238220215
+  },
+  {
+    "label": "bac-la-chay-bia-la",
+    "soChieu": 4,
+    "top1Label": "bac-la-chay-bia-la",
+    "top1Score": 0.866283044219017,
+    "top2Label": "dao-on-la",
+    "top2Score": 0.859323039650917,
+    "margin": 0.006960004568099976
+  },
+  {
+    "label": "bac-la-chay-bia-la",
+    "soChieu": 4,
+    "top1Label": "bac-la-chay-bia-la",
+    "top1Score": 0.8695423901081085,
+    "top2Label": "dao-on-co-bong",
+    "top2Score": 0.8447995185852051,
+    "margin": 0.024742871522903442
+  },
+  {
+    "label": "bac-la-chay-bia-la",
+    "soChieu": 4,
+    "top1Label": "bac-la-chay-bia-la",
+    "top1Score": 0.8734779208898544,
+    "top2Label": "dao-on-la",
+    "top2Score": 0.8574875742197037,
+    "margin": 0.015990346670150757
+  },
+  {
+    "label": "lem-lep-hat",
+    "soChieu": 4,
+    "top1Label": "lem-lep-hat",
+    "top1Score": 0.8528476059436798,
+    "top2Label": "dao-on-co-bong",
+    "top2Score": 0.8362576067447662,
+    "margin": 0.016589999198913574
+  },
+  {
+    "label": "lem-lep-hat",
+    "soChieu": 4,
+    "top1Label": "lem-lep-hat",
+    "top1Score": 0.877295196056366,
+    "top2Label": "dao-on-co-bong",
+    "top2Score": 0.8601210564374924,
+    "margin": 0.017174139618873596
+  },
+  {
+    "label": "lem-lep-hat",
+    "soChieu": 4,
+    "top1Label": "lem-lep-hat",
+    "top1Score": 0.8726805150508881,
+    "top2Label": "dao-on-co-bong",
+    "top2Score": 0.8401127904653549,
+    "margin": 0.03256772458553314
+  },
+  {
+    "label": "lem-lep-hat",
+    "soChieu": 4,
+    "top1Label": "lem-lep-hat",
+    "top1Score": 0.8728840351104736,
+    "top2Label": "dao-on-co-bong",
+    "top2Score": 0.8448391556739807,
+    "margin": 0.02804487943649292
+  },
+  {
+    "label": "lem-lep-hat",
+    "soChieu": 4,
+    "top1Label": "lem-lep-hat",
+    "top1Score": 0.8785765320062637,
+    "top2Label": "dom-nau",
+    "top2Score": 0.8459685891866684,
+    "margin": 0.03260794281959534
+  },
+  {
+    "label": "lem-lep-hat",
+    "soChieu": 4,
+    "top1Label": "lem-lep-hat",
+    "top1Score": 0.8781673759222031,
+    "top2Label": "dao-on-co-bong",
+    "top2Score": 0.8559588491916656,
+    "margin": 0.022208526730537415
+  },
+  {
+    "label": "lem-lep-hat",
+    "soChieu": 4,
+    "top1Label": "lem-lep-hat",
+    "top1Score": 0.8814124315977097,
+    "top2Label": "dao-on-co-bong",
+    "top2Score": 0.8567368239164352,
+    "margin": 0.024675607681274414
+  },
+  {
+    "label": "dom-nau",
+    "soChieu": 4,
+    "top1Label": "dom-nau",
+    "top1Score": 0.8620953410863876,
+    "top2Label": "lem-lep-hat",
+    "top2Score": 0.8521529734134674,
+    "margin": 0.009942367672920227
+  },
+  {
+    "label": "dom-nau",
+    "soChieu": 4,
+    "top1Label": "dom-nau",
+    "top1Score": 0.8668499439954758,
+    "top2Label": "lem-lep-hat",
+    "top2Score": 0.8571162670850754,
+    "margin": 0.00973367691040039
+  },
+  {
+    "label": "dom-nau",
+    "soChieu": 4,
+    "top1Label": "dom-nau",
+    "top1Score": 0.8753264546394348,
+    "top2Label": "bac-la-chay-bia-la",
+    "top2Score": 0.872179388999939,
+    "margin": 0.0031470656394958496
+  },
+  {
+    "label": "dom-nau",
+    "soChieu": 4,
+    "top1Label": "dom-nau",
+    "top1Score": 0.8638951182365417,
+    "top2Label": "bac-la-chay-bia-la",
+    "top2Score": 0.855182483792305,
+    "margin": 0.008712634444236755
+  },
+  {
+    "label": "dom-nau",
+    "soChieu": 4,
+    "top1Label": "dom-nau",
+    "top1Score": 0.8592813313007355,
+    "top2Label": "bac-la-chay-bia-la",
+    "top2Score": 0.8496803790330887,
+    "margin": 0.00960095226764679
+  },
+  {
+    "label": "dom-nau",
+    "soChieu": 4,
+    "top1Label": "lem-lep-hat",
+    "top1Score": 0.8774866014719009,
+    "top2Label": "dom-nau",
+    "top2Score": 0.8635305464267731,
+    "margin": 0.013956055045127869
+  },
+  {
+    "label": "dom-nau",
+    "soChieu": 4,
+    "top1Label": "dom-nau",
+    "top1Score": 0.8727292716503143,
+    "top2Label": "bac-la-chay-bia-la",
+    "top2Score": 0.8623866885900497,
+    "margin": 0.010342583060264587
+  },
+  {
+    "label": "dom-nau",
+    "soChieu": 4,
+    "top1Label": "dom-nau",
+    "top1Score": 0.8772876709699631,
+    "top2Label": "dao-on-la",
+    "top2Score": 0.8690754920244217,
+    "margin": 0.008212178945541382
+  },
+  {
+    "label": "dao-on-la",
+    "soChieu": 4,
+    "top1Label": "dao-on-la",
+    "top1Score": 0.8808698207139969,
+    "top2Label": "dom-nau",
+    "top2Score": 0.8591679632663727,
+    "margin": 0.021701857447624207
+  },
+  {
+    "label": "dao-on-co-bong",
+    "soChieu": 4,
+    "top1Label": "dao-on-co-bong",
+    "top1Score": 0.8532462567090988,
+    "top2Label": "dom-nau",
+    "top2Score": 0.8416573703289032,
+    "margin": 0.011588886380195618
+  },
+  {
+    "label": "lem-lep-hat",
+    "soChieu": 4,
+    "top1Label": "lem-lep-hat",
+    "top1Score": 0.8772287964820862,
+    "top2Label": "dom-nau",
+    "top2Score": 0.8443266004323959,
+    "margin": 0.03290219604969025
+  },
+  {
+    "label": "dao-on-la",
+    "soChieu": 4,
+    "top1Label": "dao-on-la",
+    "top1Score": 0.8715102821588516,
+    "top2Label": "dom-nau",
+    "top2Score": 0.8661723434925079,
+    "margin": 0.005337938666343689
+  },
+  {
+    "label": "dao-on-la",
+    "soChieu": 4,
+    "top1Label": "dao-on-co-bong",
+    "top1Score": 0.8312186002731323,
+    "top2Label": "dom-nau",
+    "top2Score": 0.8282215148210526,
+    "margin": 0.002997085452079773
+  },
+  {
+    "label": "dao-on-co-bong",
+    "soChieu": 4,
+    "top1Label": "lem-lep-hat",
+    "top1Score": 0.8824080973863602,
+    "top2Label": "dao-on-co-bong",
+    "top2Score": 0.8706491887569427,
+    "margin": 0.01175890862941742
+  },
+  {
+    "label": "lem-lep-hat",
+    "soChieu": 4,
+    "top1Label": "lem-lep-hat",
+    "top1Score": 0.8668298274278641,
+    "top2Label": "dom-nau",
+    "top2Score": 0.8520416915416718,
+    "margin": 0.014788135886192322
+  },
+  {
+    "label": "dom-nau",
+    "soChieu": 4,
+    "top1Label": "dao-on-co-bong",
+    "top1Score": 0.8322476893663406,
+    "top2Label": "lem-lep-hat",
+    "top2Score": 0.8315139561891556,
+    "margin": 0.0007337331771850586
+  },
+  {
+    "label": "dao-on-la",
+    "soChieu": 4,
+    "top1Label": "bac-la-chay-bia-la",
+    "top1Score": 0.8592013716697693,
+    "top2Label": "dom-nau",
+    "top2Score": 0.8491017073392868,
+    "margin": 0.010099664330482483
+  },
+  {
+    "label": "dao-on-la",
+    "soChieu": 4,
+    "top1Label": "dao-on-la",
+    "top1Score": 0.8686086386442184,
+    "top2Label": "dom-nau",
+    "top2Score": 0.8640932887792587,
+    "margin": 0.004515349864959717
+  },
+  {
+    "label": "dao-on-la",
+    "soChieu": 4,
+    "top1Label": "dao-on-la",
+    "top1Score": 0.867289587855339,
+    "top2Label": "bac-la-chay-bia-la",
+    "top2Score": 0.8493924736976624,
+    "margin": 0.017897114157676697
+  },
+  {
+    "label": "lem-lep-hat",
+    "soChieu": 4,
+    "top1Label": "lem-lep-hat",
+    "top1Score": 0.87581567466259,
+    "top2Label": "dao-on-co-bong",
+    "top2Score": 0.8410585075616837,
+    "margin": 0.03475716710090637
+  },
+  {
+    "label": "unknown",
+    "soChieu": 4,
+    "top1Label": "dao-on-la",
+    "top1Score": 0.868798017501831,
+    "top2Label": "dom-nau",
+    "top2Score": 0.8681792318820953,
+    "margin": 0.0006187856197357178
+  },
+  {
+    "label": "unknown",
+    "soChieu": 4,
+    "top1Label": "dao-on-co-bong",
+    "top1Score": 0.871290534734726,
+    "top2Label": "dom-nau",
+    "top2Score": 0.8484339565038681,
+    "margin": 0.02285657823085785
+  },
+  {
+    "label": "unknown",
+    "soChieu": 4,
+    "top1Label": "bac-la-chay-bia-la",
+    "top1Score": 0.8373411297798157,
+    "top2Label": "lem-lep-hat",
+    "top2Score": 0.8333297520875931,
+    "margin": 0.004011377692222595
+  },
+  {
+    "label": "unknown",
+    "soChieu": 4,
+    "top1Label": "bac-la-chay-bia-la",
+    "top1Score": 0.8420037776231766,
+    "top2Label": "dom-nau",
+    "top2Score": 0.8343718498945236,
+    "margin": 0.007631927728652954
+  },
+  {
+    "label": "unknown",
+    "soChieu": 4,
+    "top1Label": "dom-nau",
+    "top1Score": 0.8547714352607727,
+    "top2Label": "bac-la-chay-bia-la",
+    "top2Score": 0.8522721081972122,
+    "margin": 0.002499327063560486
+  },
+  {
+    "label": "unknown",
+    "soChieu": 4,
+    "top1Label": "dao-on-co-bong",
+    "top1Score": 0.8356335461139679,
+    "top2Label": "lem-lep-hat",
+    "top2Score": 0.8344526439905167,
+    "margin": 0.001180902123451233
+  },
+  {
+    "label": "unknown",
+    "soChieu": 4,
+    "top1Label": "bac-la-chay-bia-la",
+    "top1Score": 0.8575292527675629,
+    "top2Label": "dom-nau",
+    "top2Score": 0.8520159423351288,
+    "margin": 0.005513310432434082
+  },
+  {
+    "label": "unknown",
+    "soChieu": 4,
+    "top1Label": "bac-la-chay-bia-la",
+    "top1Score": 0.8722296953201294,
+    "top2Label": "dom-nau",
+    "top2Score": 0.8571411967277527,
+    "margin": 0.015088498592376709
+  },
+  {
+    "label": "unknown",
+    "soChieu": 4,
+    "top1Label": "dom-nau",
+    "top1Score": 0.8655215799808502,
+    "top2Label": "bac-la-chay-bia-la",
+    "top2Score": 0.8639274686574936,
+    "margin": 0.0015941113233566284
+  },
+  {
+    "label": "unknown",
+    "soChieu": 4,
+    "top1Label": "bac-la-chay-bia-la",
+    "top1Score": 0.8493346571922302,
+    "top2Label": "dom-nau",
+    "top2Score": 0.8463475704193115,
+    "margin": 0.002987086772918701
+  },
+  {
+    "label": "unknown",
+    "soChieu": 4,
+    "top1Label": "dom-nau",
+    "top1Score": 0.8553726673126221,
+    "top2Label": "lem-lep-hat",
+    "top2Score": 0.8479121625423431,
+    "margin": 0.007460504770278931
+  },
+  {
+    "label": "unknown",
+    "soChieu": 4,
+    "top1Label": "lem-lep-hat",
+    "top1Score": 0.8322833627462387,
+    "top2Label": "dao-on-co-bong",
+    "top2Score": 0.8282756209373474,
+    "margin": 0.004007741808891296
+  }
+]

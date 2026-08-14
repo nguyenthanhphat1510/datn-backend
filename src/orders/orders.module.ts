@@ -11,10 +11,9 @@ import { ProductsModule } from '../products/products.module';
 import { AddressesModule } from '../addresses/addresses.module';
 import { VnpayService } from '../payments/vnpay.service';
 import { VnpayConfig } from '../payments/vnpay.config';
-import { MomoService } from '../payments/momo.service';
-import { MomoConfig } from '../payments/momo.config';
 import { TransactionsService } from '../payments/transactions.service';
 import { Transaction } from '../payments/entities/transaction.entity';
+import { DirectionsService } from '../common/directions.service';
 
 @Module({
   imports: [
@@ -23,16 +22,15 @@ import { Transaction } from '../payments/entities/transaction.entity';
     CartModule, // Để dùng CartService.getCart() và CartService.clearCart()
     ProductsModule, // Để dùng ProductsService.findOne() và updateStock()
     AddressesModule, // Để dùng AddressesService.findOneOwned() khi checkout từ sổ
-    HttpModule, // Để MomoService gọi MoMo API (server→server)
+    HttpModule, // DirectionsService gọi gogoduk
   ],
   controllers: [OrdersController],
   providers: [
     OrdersService,
     VnpayService,
     VnpayConfig,
-    MomoService,
-    MomoConfig,
     TransactionsService,
+    DirectionsService, // Đo quãng đường thật từ kho → địa chỉ nhận (gogoduk)
   ],
   exports: [OrdersService], // Export để module khác dùng nếu cần
 })

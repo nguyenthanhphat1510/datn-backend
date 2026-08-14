@@ -1,9 +1,14 @@
 /**
+ * ⚠️ MỤC 1 ĐÃ LỖI THỜI — thẻ bệnh không còn gửi mô tả lên để chấm điểm lại nữa.
+ * Thẻ giờ gửi thẳng SLUG và service trả đúng bệnh đó (xem CHOICE_PREFIX trong
+ * diagnosis-flow.ts), nên vòng "query của thẻ có chốt lại đúng bệnh không" không
+ * còn là điều kiện đúng-sai của hệ thống. Giữ script để tham khảo mức độ đặc trưng
+ * của keyFeatures; mục 2 thì vẫn còn ý nghĩa.
+ *
  * Kiểm chứng cơ chế THẺ CHỌN BỆNH:
  *
- *  1. Mỗi thẻ có `query` ghép từ keyFeatures của chính bệnh đó. Gửi query này lên
- *     phải chốt ĐÚNG bệnh của thẻ — nếu không, người dùng bấm "Đạo ôn lá" mà hệ
- *     thống trả về bệnh khác thì hỏng.
+ *  1. (lỗi thời) Mỗi thẻ có `query` ghép từ keyFeatures của chính bệnh đó. Gửi
+ *     query này lên phải chốt ĐÚNG bệnh của thẻ.
  *  2. Với vài mô tả mơ hồ thường gặp, xem hệ thống có rơi vào nhánh hỏi lại (để
  *     hiện thẻ) thay vì chốt bừa hay không.
  *

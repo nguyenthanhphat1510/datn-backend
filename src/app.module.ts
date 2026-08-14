@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ScheduleModule } from '@nestjs/schedule';
 import { APP_GUARD } from '@nestjs/core';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -30,6 +31,7 @@ import { Cart } from './cart/entities/cart.entity';
 import { Subcategory } from './subcategories/entities/subcategory.entity';
 import { Manufacturer } from './manufacturers/entities/manufacturer.entity';
 import { Order } from './orders/entities/order.entity';
+import { Transaction } from './payments/entities/transaction.entity';
 import { Address } from './addresses/entities/address.entity';
 import { Review } from './reviews/entities/review.entity';
 import { Disease } from './diseases/entities/disease.entity';
@@ -57,6 +59,12 @@ import { TechniqueChunk } from './techniques/entities/technique-chunk.entity';
           Subcategory,
           Manufacturer,
           Order,
+          // Thiếu Transaction ở đây thì TypeOrmModule.forFeature([Transaction])
+          // trong OrdersModule vẫn tạo được provider, nhưng DataSource không có
+          // metadata → repo.create() ném EntityMetadataNotFoundError NGAY LÚC
+          // CHẠY, không phải lúc khởi động. Mọi entity đăng ký ở forFeature đều
+          // phải có tên trong danh sách này.
+          Transaction,
           Address,
           Review,
           Disease,
@@ -68,6 +76,9 @@ import { TechniqueChunk } from './techniques/entities/technique-chunk.entity';
       }),
       inject: [ConfigService],
     }),
+    // Bật @Cron trong toàn app (hiện dùng cho dọn đơn VNPay quá hạn —
+    // xem OrdersService.huyDonVnpayQuaHan).
+    ScheduleModule.forRoot(),
     EmbeddingModule,
     CloudinaryModule,
     AuthModule,

@@ -15,7 +15,6 @@ import { ObjectId } from 'mongodb';
  */
 export enum TransactionProvider {
   VNPAY = 'vnpay',
-  MOMO = 'momo',
 }
 
 /**
@@ -33,7 +32,7 @@ export enum TransactionStatus {
 /**
  * Một lần thử thanh toán cho 1 đơn hàng. Quan hệ 1 order — N transaction:
  * mỗi lần khách bấm "thanh toán" sinh 1 transaction mới, nên giữ đủ lịch sử
- * (VNPay lỗi → thử lại → đổi MoMo → thành công = 3-4 transaction / 1 order).
+ * (VNPay lỗi → thử lại → thử lại lần nữa = 3 transaction / 1 order).
  *
  * Đây là NGUỒN SỰ THẬT về dòng tiền. Field `order.paymentStatus` chỉ là bản
  * tóm tắt (denormalize) để list đơn hàng khỏi phải join.
@@ -58,7 +57,7 @@ export class Transaction {
   amount: number;
 
   // Mã tham chiếu do HỆ THỐNG sinh (Date.now()) — gửi sang cổng làm
-  // vnp_TxnRef (VNPay) / orderId (MoMo). Dùng để map khi cổng redirect về.
+  // vnp_TxnRef (VNPay). Dùng để map khi cổng redirect về.
   @Column()
   txnRef: string;
 
@@ -69,12 +68,12 @@ export class Transaction {
   })
   status: TransactionStatus;
 
-  // Mã giao dịch do CỔNG trả về (vnp_TransactionNo / MoMo transId). Gộp
+  // Mã giao dịch do CỔNG trả về (vnp_TransactionNo). Gộp
   // chung 1 field vì đã có `provider` phân biệt.
   @Column({ nullable: true })
   providerTxnNo?: string;
 
-  // Mã kết quả thô của cổng ('00' VNPay / '0' MoMo) — tiện debug/đối soát.
+  // Mã kết quả thô của cổng ('00' VNPay) — tiện debug/đối soát.
   @Column({ nullable: true })
   responseCode?: string;
 

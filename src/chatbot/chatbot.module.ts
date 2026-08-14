@@ -6,6 +6,7 @@ import { Disease } from '../diseases/entities/disease.entity';
 import { Product } from '../products/entities/product.entity';
 import { TechniquesModule } from '../techniques/techniques.module';
 import { DiseasesModule } from '../diseases/diseases.module';
+import { ProductsModule } from '../products/products.module';
 
 @Module({
   imports: [
@@ -14,6 +15,10 @@ import { DiseasesModule } from '../diseases/diseases.module';
     TechniquesModule,
     // Cung cấp DiseasePredictionService cho nhánh gửi ảnh (dự đoán bệnh từ ảnh).
     DiseasesModule,
+    // Cung cấp ProductsService.searchRelevant cho nhánh san_pham. IMPORT module
+    // chứ không thêm ProductsService vào providers — thêm vào providers sẽ tạo
+    // instance THỨ HAI, chạy vẫn được nhưng service bị nhân đôi.
+    ProductsModule,
   ],
   controllers: [ChatbotController],
   providers: [ChatbotService],

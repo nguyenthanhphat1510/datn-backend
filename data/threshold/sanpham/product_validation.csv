@@ -1,0 +1,61 @@
+text,label,expected_category
+Lúa bị đạo ôn lá thì xịt thuốc gì,in_scope,Thuốc trừ bệnh
+Trị đạo ôn cổ bông bằng thuốc nào,in_scope,Thuốc trừ bệnh
+Bạc lá cháy bìa lá xịt thuốc gì hiệu quả,in_scope,Thuốc trừ bệnh
+Lem lép hạt dùng thuốc trị nào,in_scope,Thuốc trừ bệnh
+Đốm nâu trên lá lúa trị bằng thuốc gì,in_scope,Thuốc trừ bệnh
+Ốc bươu vàng cắn phá lúa thì dùng thuốc gì,in_scope,Thuốc trừ ốc
+Sâu cuốn lá phá hại thì xịt thuốc nào,in_scope,Thuốc trừ sâu
+Cỏ dại trong ruộng lúa diệt bằng thuốc gì,in_scope,Thuốc trừ cỏ
+Thuốc nào có hoạt chất Metaldehyde,in_scope,Thuốc trừ ốc
+Có thuốc trừ sâu dạng bột không,in_scope,Thuốc trừ sâu
+Phân đạm Phú Mỹ giá bao nhiêu,in_scope,Phân Ure
+Phân Ure nào bón cho lúa tốt,in_scope,Phân Ure
+Phân DAP loại nào đang bán,in_scope,Phân Dap
+Phân Kali Cà Mau có mấy loại,in_scope,Phân Kali
+NPK nào phù hợp bón thúc đòng,in_scope,Phân NPK
+Đầu Trâu NPK loại nào bón lúa được,in_scope,Phân NPK
+Thuốc trừ bệnh dạng nước có loại nào,in_scope,Thuốc trừ bệnh
+Thuốc trừ ốc rải liều lượng bao nhiêu một sào,in_scope,Thuốc trừ ốc
+Thuốc trừ cỏ tiền nảy mầm loại nào,in_scope,Thuốc trừ cỏ
+Có thuốc trừ sâu nào dạng nước hòa tan không,in_scope,Thuốc trừ sâu
+Phân bón nào bón lúc lúa đẻ nhánh,in_scope,Phân NPK
+Phân NPK tỷ lệ đạm cao loại nào,in_scope,Phân NPK
+Thuốc trừ bệnh giá dưới 200 nghìn có không,in_scope,Thuốc trừ bệnh
+Kali dạng miểng hay dạng bột,in_scope,Phân Kali
+Thuốc trừ ốc dạng hạt có loại nào,in_scope,Thuốc trừ ốc
+Phân Ure hạt đục loại nào đang bán,in_scope,Phân Ure
+Thuốc trừ sâu phổ rộng loại nào,in_scope,Thuốc trừ sâu
+Thuốc trừ cỏ hậu nảy mầm dùng loại nào,in_scope,Thuốc trừ cỏ
+Phân DAP màu đen hay nâu đen,in_scope,Phân Dap
+NPK Cà Mau Gold tỷ lệ bao nhiêu,in_scope,Phân NPK
+Giống lúa OM5451 giá bao nhiêu,out_of_scope,
+Máy sạ hàng giá bao nhiêu,out_of_scope,
+Máy gặt đập liên hợp bán không,out_of_scope,
+Thuốc trị bệnh cho cây cà phê có bán không,out_of_scope,
+Phân bón cho cây ăn trái loại nào,out_of_scope,
+Thuốc trừ sâu cho cây tiêu có không,out_of_scope,
+Bao bì đóng gói lúa mua ở đâu,out_of_scope,
+Máy sấy lúa mini giá bao nhiêu,out_of_scope,
+Thuê nhân công gặt lúa giá sao,out_of_scope,
+Bạt phủ ủ rơm mua ở đâu,out_of_scope,
+Máy bay phun thuốc thuê giá bao nhiêu,out_of_scope,
+Phân bón cho cây sầu riêng loại nào,out_of_scope,
+Thuốc trừ bệnh cho cây xoài có bán không,out_of_scope,
+Giống lúa nếp cẩm có bán không,out_of_scope,
+Túi đựng lúa giống mua ở đâu,out_of_scope,
+Máy đo độ ẩm lúa giá bao nhiêu,out_of_scope,
+Dụng cụ ngâm ủ giống mua ở đâu,out_of_scope,
+Thuốc trừ cỏ cho vườn cây có bán không,out_of_scope,
+Phân bón lá cho hoa kiểng loại nào,out_of_scope,
+Vôi bột nông nghiệp có bán không,out_of_scope,
+Chế phẩm sinh học Trichoderma có bán không,out_of_scope,
+Thuốc trị bệnh cho cây nhãn có bán không,out_of_scope,
+Giống lúa Jasmine có bán không,out_of_scope,
+Máy đo pH đất giá bao nhiêu,out_of_scope,
+Khay ươm mạ mua ở đâu,out_of_scope,
+Drone phun thuốc thuê giá sao,out_of_scope,
+Phân bón cho cây bưởi loại nào,out_of_scope,
+Lò sấy lúa công suất nhỏ giá bao nhiêu,out_of_scope,
+Màng phủ nông nghiệp mua ở đâu,out_of_scope,
+Thuê máy cày giá bao nhiêu một công,out_of_scope,

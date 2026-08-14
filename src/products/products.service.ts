@@ -1,5 +1,6 @@
 import {
   Injectable,
+  Logger,
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
@@ -15,6 +16,11 @@ import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { EmbeddingService } from '../common/embedding/embedding.service';
+
+// Tên Vector Search Index trên Atlas cho collection products.
+// Export để script đo ngưỡng ghi vào meta của cache — cache chấm bằng index khác
+// thì mọi điểm đều sai, phải phát hiện được.
+export const PRODUCT_VECTOR_INDEX = 'product_vector_index';
 
 export interface ProductFilter {
   categoryId?: string;
@@ -33,6 +39,8 @@ export interface PaginationOptions {
 
 @Injectable()
 export class ProductsService {
+  private readonly logger = new Logger(ProductsService.name);
+
   constructor(
     @InjectRepository(Product)
     private productsRepository: MongoRepository<Product>,
@@ -419,6 +427,79 @@ export class ProductsService {
       if (vector.length) embedded++;
     }
     return { total: products.length, embedded };
+  }
+
+  /* ─────────────────────────────────────────
+     Truy vấn: tìm sản phẩm liên quan cho chatbot
+  ───────────────────────────────────────── */
+
+  /**
+   * Atlas Vector Search trên products: tìm các SP gần nghĩa nhất với vector câu
+   * hỏi (chỉ SP đang active, điểm >= minScore), sắp giảm dần theo điểm.
+   *
+   * Nhận VECTOR chứ không nhận text: khâu embed nằm ở tầng gọi, nhờ vậy script đo
+   * ngưỡng (scripts/sweep-product-threshold.ts) gọi được đúng hàm production dùng
+   * mà không phải chép lại pipeline — chép là sớm muộn cũng lệch.
+   *
+   * KHÔNG áp PRODUCT_SCORE_GAP ở đây: đó là chính sách hiển thị của tầng chatbot,
+   * còn script đo cần điểm thô của cả top-K. Xem findBestProducts trong
+   * chatbot.service.ts.
+   *
+   * Trả [] khi vector rỗng hoặc lỗi Atlas (không ném) — nhánh chatbot coi như
+   * không tìm thấy SP và trả câu xin lỗi, không vỡ cả lượt chat.
+   */
+  async searchRelevant(
+    queryVector: number[],
+    limit: number,
+    minScore: number,
+  ): Promise<(Product & { score: number })[]> {
+    if (!queryVector.length) return [];
+
+    try {
+      const results = (await this.productsRepository
+        .aggregate([
+          {
+            $vectorSearch: {
+              index: PRODUCT_VECTOR_INDEX,
+              path: 'embedding',
+              queryVector,
+              numCandidates: 100,
+              limit,
+            },
+          },
+          {
+            $project: {
+              name: 1,
+              price: 1,
+              salePrice: 1,
+              images: 1,
+              averageRating: 1,
+              reviewCount: 1,
+              isActive: 1,
+              // Lấy để trả lời được câu hỏi "SP này dùng như nào / thành phần gì"
+              // — không hiện lên thẻ SP, chỉ làm context cho Gemini.
+              usageInstructions: 1,
+              ingredients: 1,
+              description: 1,
+              // Để script đo đối chiếu top-1 có đúng nhóm hàng người dùng hỏi không
+              // (cột expected_category trong tập đo). Tầng chatbot không dùng tới.
+              subcategoryId: 1,
+              score: { $meta: 'vectorSearchScore' },
+            },
+          },
+        ])
+        .toArray()) as Array<Product & { score: number }>;
+
+      return results.filter(
+        (p) => p.isActive !== false && p.score >= minScore,
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      this.logger.error(
+        `Vector search SP thất bại (đã tạo index "${PRODUCT_VECTOR_INDEX}" trên Atlas chưa?): ${msg}`,
+      );
+      return [];
+    }
   }
 
   /** Xóa mềm: set isActive = false */

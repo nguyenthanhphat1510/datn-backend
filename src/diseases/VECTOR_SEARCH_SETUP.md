@@ -1,30 +1,60 @@
-# Chẩn đoán bệnh: KHÔNG dùng Atlas Vector Search nữa
+# Chẩn đoán bệnh: Vector Search **theo từng chiều**
 
-> **Đã gỡ.** Trước đây collection `diseases` có trường `embedding` (sinh từ
-> `symptoms`) và một index `disease_vector_index` trên Atlas để tìm bệnh gần
-> nghĩa với **cả đoạn** mô tả của người dùng. Cả trường lẫn nhánh code đó đã bị
-> xóa. **Nếu index `disease_vector_index` còn trên Atlas thì xóa đi cho sạch** —
-> không còn code nào gọi tới, và collection cũng không còn field `embedding`.
+> **Đã gỡ nhánh cũ.** Trước đây collection `diseases` có trường `embedding` (sinh
+> từ `symptoms`) và index `disease_vector_index` để tìm bệnh gần nghĩa với **cả
+> đoạn** mô tả. Cả trường, nhánh code lẫn index đó đều đã bị xóa (index xóa khỏi
+> Atlas ngày 2026-08-03).
 
-## Giờ chẩn đoán bằng gì
+## Chẩn đoán bằng gì
 
 Chấm điểm **theo từng chiều** trên collection `disease_dim_chunks`:
 
-- Mỗi bệnh có tối đa 5 chunk, mỗi chunk là mô tả bệnh đó theo MỘT chiều
-  (`viTri`, `hinhDang`, `mauSac`, `phanBo`, `giaiDoan` — xem `DISEASE_DIMS`).
+- Mỗi bệnh có tối đa 4 chunk, mỗi chunk là mô tả bệnh đó theo MỘT chiều
+  (`viTri`, `hinhDang`, `mauSac`, `phanBo` — xem `DISEASE_DIMS`).
 - Mỗi chunk có `embedding` riêng của `content`.
-- `DimScoringService` **nạp hết chunk vào RAM rồi tự tính dot product**, nên
-  **không cần Vector Search Index nào cả**: chỉ có ~25 chunk, nạp hết còn nhanh
-  hơn round-trip sang Atlas cho từng chiều.
+- `DimScoringService` chạy **một `$vectorSearch` cho mỗi chiều** người dùng nói,
+  lọc `chieu` ngay trong toán tử để chỉ so chiều với đúng chiều. Điểm bệnh =
+  trung bình điểm các chiều đó.
 
-Lý do đổi: nông dân tả rời rạc từng lượt ("lá có đốm" → "màu nâu" → "rải rác"),
-nên phải so ĐÚNG CHIỀU với ĐÚNG CHIỀU. Embed cả đoạn thì câu hai chữ "màu nâu"
-bị vector của cả đoạn nhấn chìm.
+Lý do chia chiều: nông dân tả rời rạc từng lượt ("lá có đốm" → "màu nâu" → "rải
+rác"), nên phải so ĐÚNG CHIỀU với ĐÚNG CHIỀU. Embed cả đoạn thì câu hai chữ "màu
+nâu" bị vector của cả đoạn nhấn chìm.
+
+## Index cho `disease_dim_chunks` — PHẢI tạo trước khi chạy
+
+Không có index thì `$vectorSearch` ném lỗi, mọi lượt chấm điểm trả rỗng và bot
+không chẩn được bệnh nào.
+
+```
+npx ts-node scripts/create-dim-chunk-index.ts
+```
+
+| Thông số | Giá trị | Khai báo ở đâu |
+|---|---|---|
+| Tên index | `dim_chunk_vector_index` | `DIM_CHUNK_VECTOR_INDEX` — dim-scoring.service.ts |
+| Số chiều | 768 | `EMBEDDING_DIM` — embedding.service.ts |
+| Hàm khoảng cách | `cosine` | script tạo index |
+| Filter | `chieu`, `isActive` | bắt buộc — lọc sau bằng `$match` thì top-k đã bị chiều khác chiếm chỗ |
+
+⚠️ **Thang điểm.** `$vectorSearch` với `cosine` trả về `(1+cos)/2 ∈ [0,1]`, KHÔNG
+phải cosine thô. Hai ngưỡng trong `diagnosis-flow.ts` đã quy đổi theo thang này
+(`MIN_SCORE_TO_CONCLUDE = 0.86`, `MIN_GAP_TO_CONCLUDE = 0.025`). Lưu ý sàn và gap
+quy đổi KHÁC nhau: sàn là `(1+x)/2`, còn gap là hiệu hai điểm nên chỉ `x/2`. Các
+script đo cũ trong `scripts/` in **cosine thô** — đừng so trực tiếp.
+
+Đối chiếu lại sau khi đổi chunk hoặc ngưỡng:
+```
+npx ts-node scripts/_verify-vectorsearch-scoring.ts
+```
+
+⚠️ Cluster M0 (free) chỉ cho **3 search index**. Hiện đang dùng đủ 3:
+`dim_chunk_vector_index`, `product_vector_index`, `technique_vector_index`.
+Muốn thêm index mới thì phải xóa bớt hoặc nâng cluster.
 
 ## Quản lý chunk
 
-Trang admin **"Chiều nhận dạng"** (`/disease-dims`) — mỗi bệnh một thẻ, 5 ô theo
-5 chiều, ô nào thiếu thì báo đỏ. Lưu ô nào là **sinh lại vector ô đó ngay**; embed
+Trang admin **"Chiều nhận dạng"** (`/disease-dims`) — mỗi bệnh một thẻ, 4 ô theo
+4 chiều, ô nào thiếu thì báo đỏ. Lưu ô nào là **sinh lại vector ô đó ngay**; embed
 lỗi thì **báo lỗi và không lưu**, chứ không lưu vector rỗng (chunk có `content`
 mà thiếu `embedding` sẽ bị bỏ qua khi chấm điểm → bệnh bị chấm thiếu chiều mà
 không có dấu hiệu gì).
@@ -58,10 +88,11 @@ sản phẩm không chứa tên bệnh.
 
 ## Các bước tạo index
 
-Giống hệt phần `diseases` ở trên, nhưng:
+Tạo tay trên Atlas UI (Atlas Search → Create Search Index → JSON Editor):
 - Collection: `products`
 - Index Name: `product_vector_index`
-- JSON định nghĩa **giống y hệt** (path `embedding`, 768 chiều, cosine):
+- Không cần field `filter` như `disease_dim_chunks` (nhánh sản phẩm không lọc theo
+  chiều), nên JSON chỉ có phần vector:
 
 ```json
 {

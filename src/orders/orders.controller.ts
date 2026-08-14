@@ -33,6 +33,7 @@ export class OrdersController {
     @CurrentUser() user: { userId: string },
     @Body() createOrderDto: CreateOrderDto,
   ) {
+    console.log("userId", user.userId);
     return this.ordersService.createOrder(user.userId, createOrderDto);
   }
 
@@ -43,6 +44,31 @@ export class OrdersController {
   @Get()
   findMyOrders(@CurrentUser() user: { userId: string }) {
     return this.ordersService.findAllByUser(user.userId);
+  }
+
+  /**
+   * GET /orders/shipping-fee?lat=&lon=
+   * Báo trước phí ship cho 1 toạ độ, để trang thanh toán hiện số ĐÚNG BẰNG số
+   * backend sẽ chốt khi tạo đơn.
+   *
+   * Vì sao phải có endpoint này: khoảng cách giờ lấy từ gogoduk và API key nằm
+   * ở server, frontend không gọi thẳng được. Trước đây frontend tự tính
+   * Haversine nên mới hiển thị được ngay mà không cần hỏi backend.
+   *
+   * Toạ độ thiếu/không hợp lệ → trả phí base, không ném lỗi: trang thanh toán
+   * luôn cần một con số để hiện.
+   */
+  @Get('shipping-fee')
+  getShippingFee(@Query('lat') lat?: string, @Query('lon') lon?: string) {
+    const latNum = Number(lat);
+    const lonNum = Number(lon);
+    const hopLe =
+      lat != null && lon != null && Number.isFinite(latNum) && Number.isFinite(lonNum);
+
+    return this.ordersService.resolveShippingFee(
+      hopLe ? latNum : undefined,
+      hopLe ? lonNum : undefined,
+    );
   }
 
   /**
@@ -71,29 +97,6 @@ export class OrdersController {
   @Get('vnpay-return')
   vnpayReturn(@Query() query: Record<string, any>) {
     return this.ordersService.handleVnpayReturn(query);
-  }
-
-  /**
-   * POST /orders/:id/momo-url
-   * Gọi MoMo tạo giao dịch, trả URL thanh toán (đơn phải là MOMO, chưa trả).
-   */
-  @Post(':id/momo-url')
-  getMomoUrl(
-    @CurrentUser() user: { userId: string },
-    @Param('id') id: string,
-  ) {
-    return this.ordersService.getMomoUrlForOrder(user.userId, id);
-  }
-
-  /**
-   * GET /orders/momo-return
-   * MoMo redirect khách về đây (không kèm JWT → @Public).
-   * Verify chữ ký và cập nhật trạng thái thanh toán của đơn.
-   */
-  @Public()
-  @Get('momo-return')
-  momoReturn(@Query() query: Record<string, any>) {
-    return this.ordersService.handleMomoReturn(query);
   }
 
   /**

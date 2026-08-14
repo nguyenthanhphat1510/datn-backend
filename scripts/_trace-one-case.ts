@@ -35,7 +35,7 @@ async function main() {
   console.log(
     `NGƯỠNG CHỐT: điểm >= ${THRESHOLDS.MIN_SCORE_TO_CONCLUDE} | ` +
       `gap >= ${THRESHOLDS.MIN_GAP_TO_CONCLUDE} | ` +
-      `chiều BẮT BUỘC = ${THRESHOLDS.REQUIRED_DIMS.join('+')} | ` +
+      `chiều hỏi được = ${THRESHOLDS.ASKABLE_DIMS.join('+')} | ` +
       `tối đa ${THRESHOLDS.MAX_ASK_TURNS} lượt hỏi\n`,
   );
 
@@ -91,7 +91,7 @@ async function main() {
     if (scores.length > 0) {
       const gap = scores.length > 1 ? scores[0].score - scores[1].score : 1;
       const daTa = DISEASE_DIMS.filter((d) => merged[d]?.length);
-      const thieu = THRESHOLDS.REQUIRED_DIMS.filter(
+      const conHoiDuoc = THRESHOLDS.ASKABLE_DIMS.filter(
         (d) => !daTa.includes(d) && !st.askedDims.includes(d),
       );
       const nextDims = await scoring.rankDiscriminativeDims(
@@ -106,7 +106,9 @@ async function main() {
 
       console.log(`\n④ ĐỐI CHIẾU NGƯỠNG (gọi decideNext thật)`);
       console.log(`   chiều đã tả:        ${daTa.join(', ') || '—'}`);
-      console.log(`   chiều BẮT BUỘC thiếu: ${thieu.join(', ') || '(không thiếu)'}`);
+      console.log(
+        `   chiều còn hỏi được: ${conHoiDuoc.join(', ') || '(hết chiều)'}`,
+      );
       console.log(
         `   điểm  ${scores[0].score.toFixed(3)} ${scores[0].score >= THRESHOLDS.MIN_SCORE_TO_CONCLUDE ? '✓' : '✗'}` +
           `   gap  ${gap.toFixed(3)} ${gap >= THRESHOLDS.MIN_GAP_TO_CONCLUDE ? '✓' : '✗'}`,

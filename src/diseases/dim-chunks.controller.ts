@@ -32,7 +32,7 @@ export class DimChunksController {
 
   /**
    * GET /disease-dims
-   * Mọi bệnh kèm 5 chiều + danh sách chiều còn thiếu — trang tổng quan admin.
+   * Mọi bệnh kèm 4 chiều + danh sách chiều còn thiếu — trang tổng quan admin.
    */
   // TODO: bật lại @Roles(UserRole.ADMIN) khi cô yêu cầu phân quyền
   @Public()
@@ -89,7 +89,7 @@ export class DimChunksController {
 
   /**
    * GET /disease-dims/:slug
-   * 5 chiều của một bệnh (chiều chưa có thì trả null) — cho tab trong chi tiết bệnh.
+   * 4 chiều của một bệnh (chiều chưa có thì trả null) — cho tab trong chi tiết bệnh.
    */
   // TODO: bật lại @Roles(UserRole.ADMIN) khi cô yêu cầu phân quyền
   @Public()

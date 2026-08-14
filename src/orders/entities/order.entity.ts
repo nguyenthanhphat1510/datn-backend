@@ -22,7 +22,6 @@ export enum OrderStatus {
 export enum PaymentMethod {
   COD = 'cod', // Thanh toán khi nhận hàng
   VNPAY = 'vnpay', // Thanh toán qua cổng VNPay
-  MOMO = 'momo', // Thanh toán qua ví MoMo
 }
 
 // Trạng thái thanh toán — tách biệt với trạng thái giao hàng

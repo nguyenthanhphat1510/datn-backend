@@ -13,13 +13,25 @@ import { EmbeddingService } from '../common/embedding/embedding.service';
 // PHẢI khớp tên index bạn tạo trên Atlas (field "embedding", 768 chiều, cosine).
 export const TECHNIQUE_VECTOR_INDEX = 'technique_vector_index';
 
-// Độ dài mục tiêu của mỗi chunk (số ký tự). ~800 ~ một đoạn văn: đủ ngữ cảnh
-// nhưng vẫn gói gọn một ý để vector tìm chính xác.
-const CHUNK_SIZE = 800;
+// Độ dài mục tiêu của mỗi chunk (số ký tự).
+//
+// ĐÃ GIẢM 800 → 350 (2026-08-08) sau khi đo ngưỡng nhánh ky_thuat:
+// với 800, tài liệu quy trình canh tác chỉ ra 15 chunk, mỗi chunk gộp 4-5 chủ đề
+// (nguyên tắc bón phân + phân hữu cơ + vôi trong CÙNG một vector). Câu hỏi cụ thể
+// "đất chua bón vôi bao nhiêu" bị pha loãng, chỉ đạt 0.860 — THẤP HƠN nhiều câu
+// ngoài phạm vi tài liệu. Hệ quả: không ngưỡng nào tách được hai lớp
+// (xem scripts/sweep-tech-threshold.ts).
+// 350 ~ một mục con hoặc vài gạch đầu dòng: đủ ngữ cảnh mà vẫn gói MỘT ý.
+const CHUNK_SIZE = 350;
 
 // Phần chồng lấp giữa hai chunk liền kề (số ký tự). Lặp lại đuôi chunk trước ở
 // đầu chunk sau để không mất ý nằm ngay chỗ cắt.
-const CHUNK_OVERLAP = 100;
+const CHUNK_OVERLAP = 60;
+
+// Chunk ngắn hơn mức này bị bỏ: chúng chỉ là phần overlap của chunk trước, không
+// mang nội dung mới, nhưng vẫn được embed và vẫn cạnh tranh trong vector search.
+// (Kho cũ có 3/15 chunk kiểu này, dài 64-100 ký tự.)
+const MIN_CHUNK_SIZE = 80;
 
 @Injectable()
 export class TechniquesService {
@@ -126,16 +138,22 @@ export class TechniquesService {
   }
 
   /**
-   * Cắt text thành các chunk ~CHUNK_SIZE ký tự, ưu tiên cắt theo ranh giới đoạn
-   * văn (dòng trống) để mỗi chunk là một ý trọn vẹn; có overlap CHUNK_OVERLAP ký
-   * tự giữa các chunk để không mất ngữ cảnh ở chỗ cắt. Hàm thuần, dễ test/chỉnh.
+   * Cắt text thành các chunk ~CHUNK_SIZE ký tự.
+   *
+   * Cắt theo RANH GIỚI NGỮ NGHĨA, không theo số ký tự:
+   *   1) tách thành các đơn vị nhỏ nhất còn trọn ý — mục đánh số ("1.4. Quản lý
+   *      nước"), gạch đầu dòng ("- ", "• "), rồi mới đến câu;
+   *   2) gộp dần các đơn vị đó tới gần CHUNK_SIZE.
+   *
+   * Cách cũ cắt cứng `para.slice(i, i + CHUNK_SIZE)` chặt ngang giữa từ, sinh ra
+   * chunk mở đầu bằng mảnh cụt ("p canh tác và sinh học...", "kg N, 50-60 kg
+   * P2O5..."). Embedding của đoạn mở đầu bằng từ cụt bị nhiễu nặng, kéo điểm
+   * truy hồi xuống — đo được ở scripts/sweep-tech-threshold.ts.
+   *
+   * Hàm thuần, dễ test/chỉnh.
    */
   chunk(text: string): string[] {
-    // Tách theo đoạn văn trước (dòng trống), rồi gộp dần tới gần CHUNK_SIZE.
-    const paragraphs = text
-      .split(/\n{2,}/)
-      .map((p) => p.replace(/\s+/g, ' ').trim())
-      .filter(Boolean);
+    const donVi = this.splitSemantic(text);
 
     const chunks: string[] = [];
     let buf = '';
@@ -143,33 +161,97 @@ export class TechniquesService {
     const flush = () => {
       const trimmed = buf.trim();
       if (trimmed) chunks.push(trimmed);
-      // Bắt đầu buffer mới bằng phần đuôi (overlap) của chunk vừa chốt.
-      buf = trimmed ? trimmed.slice(-CHUNK_OVERLAP) : '';
+      // Overlap: lặp lại phần ĐUÔI của chunk vừa chốt, cắt theo ranh giới từ để
+      // chunk sau không mở đầu bằng một mảnh từ cụt.
+      buf = trimmed ? this.duoiTheoTu(trimmed, CHUNK_OVERLAP) : '';
     };
 
-    for (const para of paragraphs) {
-      // Đoạn đơn lẻ dài hơn CHUNK_SIZE → cắt cứng theo độ dài để không vượt quá xa.
-      if (para.length > CHUNK_SIZE) {
+    for (const dv of donVi) {
+      // Đơn vị đơn lẻ vẫn dài hơn CHUNK_SIZE (câu rất dài, bảng liệt kê): cắt
+      // theo ranh giới TỪ, không chặt giữa từ.
+      if (dv.length > CHUNK_SIZE) {
         if (buf.trim()) flush();
-        for (let i = 0; i < para.length; i += CHUNK_SIZE - CHUNK_OVERLAP) {
-          chunks.push(para.slice(i, i + CHUNK_SIZE).trim());
-        }
+        for (const phan of this.catTheoTu(dv, CHUNK_SIZE)) chunks.push(phan);
         buf = chunks.length
-          ? chunks[chunks.length - 1].slice(-CHUNK_OVERLAP)
+          ? this.duoiTheoTu(chunks[chunks.length - 1], CHUNK_OVERLAP)
           : '';
         continue;
       }
 
-      // Gộp đoạn vào buffer; nếu vượt CHUNK_SIZE thì chốt chunk trước rồi gộp tiếp.
-      if (buf && buf.length + 1 + para.length > CHUNK_SIZE) {
-        flush();
-      }
-      buf = buf ? `${buf} ${para}` : para;
+      if (buf && buf.length + 1 + dv.length > CHUNK_SIZE) flush();
+      buf = buf ? `${buf} ${dv}` : dv;
     }
     if (buf.trim()) chunks.push(buf.trim());
 
-    // Loại chunk trùng hệt nhau (sinh ra do overlap khi đoạn ngắn).
-    return chunks.filter((c, i) => c && chunks.indexOf(c) === i);
+    return (
+      chunks
+        // Bỏ chunk chỉ chứa phần overlap, không có nội dung mới — xem MIN_CHUNK_SIZE.
+        .filter((c) => c.length >= MIN_CHUNK_SIZE)
+        // Loại chunk trùng hệt nhau (sinh ra do overlap khi đoạn ngắn).
+        .filter((c, i, arr) => arr.indexOf(c) === i)
+    );
+  }
+
+  /**
+   * Tách text thành các đơn vị nhỏ nhất còn trọn ý, theo thứ tự ưu tiên:
+   * đoạn văn → mục đánh số / gạch đầu dòng → câu.
+   */
+  private splitSemantic(text: string): string[] {
+    const doan = text
+      .split(/\n{2,}/)
+      .map((p) => p.replace(/\s+/g, ' ').trim())
+      .filter(Boolean);
+
+    const out: string[] = [];
+    for (const p of doan) {
+      // Chèn ranh giới trước mục đánh số ("1.4.", "a)") và gạch đầu dòng ("-", "•")
+      // rồi tách. Dùng lookahead để GIỮ LẠI ký hiệu mở đầu ở đầu đơn vị.
+      const phan = p
+        .replace(/\s+(?=(?:\d+\.){1,3}\s)/g, ' ')
+        .replace(/\s+(?=[-•]\s)/g, ' ')
+        .split(' ')
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      for (const m of phan) {
+        // Mục vẫn quá dài → tách tiếp theo câu (dấu chấm + khoảng trắng).
+        if (m.length > CHUNK_SIZE) {
+          const cau = m
+            .split(/(?<=[.:;])\s+/)
+            .map((s) => s.trim())
+            .filter(Boolean);
+          out.push(...cau);
+        } else {
+          out.push(m);
+        }
+      }
+    }
+    return out;
+  }
+
+  /** Cắt chuỗi dài thành các phần ≤ max ký tự, luôn cắt ở ranh giới TỪ. */
+  private catTheoTu(s: string, max: number): string[] {
+    const tu = s.split(' ');
+    const out: string[] = [];
+    let cur = '';
+    for (const t of tu) {
+      if (cur && cur.length + 1 + t.length > max) {
+        out.push(cur);
+        cur = t;
+      } else {
+        cur = cur ? `${cur} ${t}` : t;
+      }
+    }
+    if (cur) out.push(cur);
+    return out;
+  }
+
+  /** Lấy ~n ký tự cuối của chuỗi, mở rộng ra ranh giới từ gần nhất. */
+  private duoiTheoTu(s: string, n: number): string {
+    if (s.length <= n) return s;
+    const duoi = s.slice(-n);
+    const cach = duoi.indexOf(' ');
+    return cach === -1 ? duoi : duoi.slice(cach + 1);
   }
 
   /**

@@ -10,63 +10,137 @@ import {
 } from '../diseases/dim-scoring.service';
 
 /* ─────────────────────────────────────────
-   Ngưỡng quyết định — ĐO ĐƯỢC, không đặt cảm tính
-   Nguồn: scripts/_measure-dim-scoring.ts (2026-07-30), thang cosine THÔ.
-   ⚠️ Nếu đổi sang $vectorSearch thì phải quy (1+cos)/2 rồi đặt lại ngưỡng.
+   Ngưỡng quyết định — CHỌN BẰNG THRESHOLD SWEEPING, không đặt cảm tính
+
+   Nguồn: scripts/sweep-threshold.ts (2026-08-07). Quy trình chuẩn:
+   quét mọi cặp (t, m) trên tập VALIDATION → chọn cặp cho macro-F1 cao nhất →
+   KHÓA ngưỡng → đo một lần trên tập TEST độc lập.
+
+   Dữ liệu: data/threshold/benh/validation.csv (62 dòng) và benh/test.csv (61 dòng), 6 lớp
+   (5 bệnh + `unknown`), tỷ lệ lớp cân nhau giữa hai tập, mọi dòng đủ 4 chiều.
+   Quét 3477 cặp: t ∈ [0.70, 0.98] bước 0.005; m ∈ [0, 0.15] bước 0.0025.
+
+   Kết quả:
+                       macro-F1   P        R        accuracy
+     validation        0.7339     0.7591   0.7389   0.7419
+     test (đã khóa)    0.7377     0.7624   0.7456   0.7541
+     ngưỡng CŨ         0.3960     0.5333   0.4455   0.4194   (0.86 / 0.025, val)
+
+   Test ≈ validation (chênh 0.004) → ngưỡng tổng quát hóa được, không overfit.
+
+   ⚠️ THANG ĐIỂM LÀ THANG ATLAS. DimScoringService chấm bằng $vectorSearch
+   (similarity `cosine`), toán tử này trả về (1+cos)/2 ∈ [0,1] chứ không phải
+   cosine thô. Mọi script `_measure-*` cũ in cosine thô — đừng so trực tiếp với
+   hai ngưỡng dưới đây; quy (1+x)/2 trước, hoặc đo lại bằng sweep-threshold.ts.
 ───────────────────────────────────────── */
 
 /**
- * Điểm SÀN để dám chốt bệnh. Đo: 5 ca tả đủ 3 chiều đúng bệnh đạt 0.752–0.811;
- * 2 ca bệnh NGOÀI DB (vàng lùn, rầy nâu) dù cũng tả đủ 3 chiều chỉ đạt 0.659–0.663.
- * Chọn 0.72 nằm giữa hai vùng — đây là tín hiệu chặn bệnh ngoài DB đáng tin nhất
- * (gap ở các ca đó nhỏ chỉ là tình cờ, không phải cơ chế).
+ * Điểm SÀN để dám chốt bệnh.
+ *
+ * Đo trên 62 dòng validation (thang Atlas): mọi điểm top-1 nằm gọn trong
+ * [0.831, 0.896] — dải chỉ rộng 0.065, và vùng `unknown` (0.855–0.872) CHỒNG LẤN
+ * hoàn toàn lên vùng bệnh đúng. Không tồn tại ngưỡng nào tách được hai vùng này;
+ * 0.85 là chỗ quét cho macro-F1 cao nhất, không phải chỗ hai vùng chia đôi.
+ *
+ * ⚠️ Hệ quả đã đo, không phải suy đoán: lớp `unknown` chỉ đạt F1 0.33 trong khi
+ * 5 lớp bệnh đạt 0.71–0.91; 7/10 ca `unknown` của tập test bị chốt bừa (4 ca rò
+ * sang Bạc lá — lớp này Recall 1.000 nhưng Precision 0.714 nên nó HÚT mọi thứ).
+ * Đây là thiếu TÍN HIỆU open-set chứ không phải thiếu tinh chỉnh ngưỡng: nhánh
+ * ảnh chặn được bệnh lạ nhờ energy score + feature distance (ml-service/app/ood.py),
+ * nhánh text chưa có gì tương đương. Hạ/nâng t chỉ đánh đổi rò lấy sót.
  */
-const MIN_SCORE_TO_CONCLUDE = 0.72;
+const MIN_SCORE_TO_CONCLUDE = 0.85;
 
 /**
- * Cách biệt tối thiểu giữa bệnh nhất và nhì. Gap nhỏ = nhiều bệnh cùng khớp, mô
- * tả chưa đủ đặc trưng. Đo: ca nghèo ("có đốm") gap 0.007–0.049 dù điểm tới 0.73;
- * ca tả đủ và đúng gap 0.067–0.115. Chọn 0.05 — thấp hơn mọi ca đúng-đủ-chiều,
- * cao hơn phần lớn ca nghèo.
+ * Cách biệt tối thiểu giữa bệnh nhất và nhì.
+ *
+ * Quét chọn 0.0025 — gần như TẮT hẳn điều kiện gap, và đó là kết luận từ dữ liệu
+ * chứ không phải mặc định: gap đo được ở hầu hết các ca chỉ 0.0004–0.026, kể cả
+ * ca tả đủ 4 chiều và đúng bệnh. Đặt m cao hơn thì chặn oan ca đúng nhiều hơn số
+ * ca rò chặn được, nên macro-F1 tụt.
+ *
+ * Vì sao gap co lại so với số đo cũ (0.045–0.072 hồi 2026-08-03): tập đo hiện tại
+ * viết theo văn phong TÀI LIỆU (câu dài, nhiều mệnh đề, có cả diễn tiến và hậu
+ * quả) giống hệt văn phong chunk trong DB, nên mọi cặp query–chunk đều đạt ~0.85
+ * và thứ hạng sát nhau. Muốn gap trở lại có ích thì phải viết dữ liệu theo LỜI
+ * NÔNG DÂN (ngắn, một ý mỗi chiều) — đó là thứ khâu trích slot LLM thật sự sinh ra.
+ *
+ * Lưu ý khi đổi thang: sàn và gap KHÔNG quy đổi giống nhau — sàn cộng 1 rồi chia
+ * đôi, gap thì chỉ chia đôi ((1+a)/2 − (1+b)/2 = (a−b)/2).
  */
-const MIN_GAP_TO_CONCLUDE = 0.05;
+const MIN_GAP_TO_CONCLUDE = 0.0025;
 
 /**
- * Các chiều BẮT BUỘC phải có đáp án trước khi được chốt bệnh.
+ * Ngưỡng DƯỚI chia vùng "chưa chốt được" làm hai (tài liệu Bước 4, mô hình 4
+ * trạng thái). Dưới mức này = LOW_CONFIDENCE: chưa hiểu người dùng đang tả gì,
+ * xin tả thêm hoặc gửi ảnh. Từ mức này đến `MIN_SCORE_TO_CONCLUDE` = UNCERTAIN:
+ * đã nhận ra vùng bệnh nhưng chưa đủ chắc, hỏi triệu chứng phân biệt.
  *
- * Tương ứng `minimum_slots` của tài liệu (mục 21) nhưng đòi CẢ 5 chiều thay vì 2
- * ({affected_part, field_distribution}): cô yêu cầu không chốt bệnh khi mô tả sơ
- * sài, nên hỏi cho đủ mặt rồi chốt an toàn hơn là chốt sớm nhờ gap.
+ * Đặt = t_high − 0,015, tức sát ngay dưới điểm sàn.
  *
- * `giaiDoan` đáng hỏi nhất trong 5 chiều dù nó không tả vết bệnh: nông dân LUÔN
- * biết chắc ruộng nhà mình đang đẻ nhánh hay sắp gặt, trong khi tả màu/hình vết
- * thì dễ nói mơ hồ. Nó cũng tách được cặp khó Đạo ôn lá / Đốm nâu theo hướng khác
- * hẳn các chiều còn lại — đạo ôn là bệnh của lúa NON thừa đạm, đốm nâu là bệnh của
- * lúa GIÀ trên đất nghèo dinh dưỡng (xem scripts/migrate-dim-giaidoan.ts).
+ * ⚠️ ĐÃ ĐO, KHÔNG TÁCH ĐƯỢC GÌ TRÊN DỮ LIỆU HIỆN TẠI.
+ * scripts/sweep-four-states.ts quét 100 833 bộ (t_low, t_high, m) trên tập
+ * validation: macro-F1 tốt nhất của mô hình 4 trạng thái đúng BẰNG mô hình 2
+ * ngưỡng (0,7339), chênh +0,0000. Bộ tối ưu tự chọn t_low = 0,700 — thấp hơn cả
+ * điểm thấp nhất trong dữ liệu (0,831) — nên vùng LOW_CONFIDENCE RỖNG.
  *
- * Cả 5 bệnh đều có đủ chunk ở cả 5 chiều (25 chunk) nên không chiều nào bị bỏ
+ * Nguyên nhân: toàn bộ điểm dồn trong dải [0,831; 0,896] rộng 0,065, độ lệch
+ * chuẩn 0,0143. Chia dải đó làm 3 vùng thì mỗi vùng ~0,02 — xấp xỉ đúng độ lệch
+ * chuẩn, tức là cắt trên nhiễu chứ không phải trên tín hiệu. Điểm dồn cục vì mọi
+ * bệnh lúa đều tả bằng cùng một bộ từ vựng hẹp (lá/bẹ × đốm/vệt × vàng/nâu/xám),
+ * nên cả bệnh ngoài danh mục cũng đạt điểm gần bằng bệnh trong danh mục
+ * (trung bình 0,860 so với 0,871 — chênh 0,011).
+ *
+ * VẪN GIỮ vì hai lý do: (1) đúng mô hình tài liệu mô tả, để đối chiếu khi báo
+ * cáo; (2) khi mô tả bệnh trong DB được viết dày dặn hơn và dữ liệu đo viết theo
+ * lời nông dân thật, dải điểm sẽ giãn ra và ngưỡng này bắt đầu có tác dụng —
+ * lúc đó chỉ cần đo lại, không phải viết thêm code.
+ */
+const MIN_SCORE_UNCERTAIN = 0.835;
+
+/**
+ * Các chiều bot SẼ LẦN LƯỢT HỎI khi chưa chốt được bệnh.
+ *
+ * ⚠️ ĐỔI NGHĨA 08/08/2026 — đây KHÔNG còn là điều kiện bắt buộc để chốt.
+ *
+ * Trước đây `decideNext` đòi hỏi cho đủ cả 4 chiều rồi mới được chốt, kể cả khi
+ * điểm và cách biệt đã vượt ngưỡng. Đó là luật TỰ THÊM, không có trong tài liệu
+ * Threshold.pdf (Bước 4) — tài liệu quyết định thuần bằng hai ngưỡng `t` và `m`.
+ * Nay đã bỏ: đủ điểm và đủ cách biệt là chốt, bất kể mới tả mấy chiều.
+ *
+ * Danh sách này giờ chỉ còn dùng để chọn HỎI CHIỀU NÀO TIẾP khi chưa chốt được,
+ * và để `MAX_ASK_TURNS` biết trần là bao nhiêu.
+ *
+ * Lưu ý phép đo vẫn khớp: scripts/sweep-threshold.ts luôn dự đoán bằng đúng luật
+ * `top1Score >= t && margin >= m` (không có điều kiện đủ chiều), nên cặp
+ * (0.85 / 0.0025) vốn ĐÃ được chọn cho luật thuần-điểm. Bỏ điều kiện đủ chiều là
+ * làm code khớp lại với chính phép đo, không phải phá vỡ nó.
+ *
+ * ĐÃ BỎ chiều thứ 5 `giaiDoan` (giai đoạn lúa lúc phát bệnh). Lập luận cũ giữ nó
+ * là: nông dân LUÔN biết chắc ruộng nhà mình đang đẻ nhánh hay sắp gặt, và nó tách
+ * được cặp khó Đạo ôn lá / Đốm nâu theo hướng khác hẳn các chiều còn lại (lúa NON
+ * thừa đạm ↔ lúa GIÀ đất nghèo). Thực tế tra cứu bác bỏ: giai đoạn lúa là thông
+ * tin về CÂY chứ không phải về VẾT BỆNH, nhiều bệnh cùng phát ở một giai đoạn nên
+ * chiều này kéo điểm sang bệnh sai. Bốn chiều còn lại đều tả hình thái vết bệnh.
+ *
+ * ⚠️ Hệ quả phải theo dõi: cặp Đạo ôn lá / Đốm nâu nay chỉ còn tách được bằng
+ * hình thái. Nếu đo thấy cặp này lẫn nhiều, cách sửa là viết lại chunk
+ * `hinhDang`/`phanBo` cho tách bạch hơn — KHÔNG phải thêm `giaiDoan` trở lại.
+ *
+ * Cả 5 bệnh đều có đủ chunk ở cả 4 chiều (20 chunk) nên không chiều nào bị bỏ
  * trống — trước đây Lem lép hạt thiếu `phanBo` và bị mất điểm oan ở chiều đó,
  * đã bù bằng scripts/add-dim-phanbo-lem-lep-hat.ts.
  */
-const REQUIRED_DIMS: DiseaseDim[] = [
-  'viTri',
-  'hinhDang',
-  'mauSac',
-  'phanBo',
-  'giaiDoan',
-];
+const ASKABLE_DIMS: DiseaseDim[] = ['viTri', 'hinhDang', 'mauSac', 'phanBo'];
 
 /**
- * Trần số lượt hỏi — CHỐT AN TOÀN, bình thường không chạm tới.
+ * Trần số lượt hỏi.
  *
- * Vòng lặp tự dừng khi đã hỏi hết các chiều bắt buộc, nên trần này chỉ có tác dụng
- * nếu state bị hỏng (marker ẩn bị người dùng/FE cắt mất) khiến `askedDims` không
- * tích lũy được và bot hỏi vòng vo. Giữ để không bao giờ có hội thoại vô hạn.
- *
- * PHẢI ≥ số chiều bắt buộc, nếu không trần chặn trước khi hỏi xong và bot không
- * bao giờ chốt được bệnh — chạm trần luôn ra `insufficient`.
+ * Vòng lặp tự dừng khi đã hỏi hết các chiều hỏi được, nên trần này chủ yếu chặn ca
+ * state bị hỏng (marker ẩn bị người dùng/FE cắt mất) khiến `askedDims` không tích
+ * lũy được và bot hỏi vòng vo. Giữ để không bao giờ có hội thoại vô hạn.
  */
-const MAX_ASK_TURNS = REQUIRED_DIMS.length;
+const MAX_ASK_TURNS = ASKABLE_DIMS.length;
 
 /** Số bệnh ứng viên tối đa xét khi chọn câu hỏi phân biệt. */
 const TOP_CANDIDATES = 3;
@@ -154,16 +228,23 @@ export const OPTION_ANSWER_PREFIX = '__them__';
 /**
  * Tiền tố cho câu gửi lên khi người dùng CHỌN MỘT THẺ BỆNH.
  *
- * Chọn thẻ nghĩa là "đúng bệnh này rồi", KHÁC hẳn tả thêm triệu chứng. Thẻ bệnh
- * được bung ra kèm state (để người dùng còn tả thêm được), nên nếu không đánh dấu
- * thì mô tả của thẻ bị `mergeSlots` cộng dồn vào slot cũ — thành ra trộn đặc trưng
- * của bệnh vừa chọn với triệu chứng người dùng đã tả, chấm điểm ra kết quả khác.
+ * Phần sau tiền tố là SLUG của bệnh, không phải mô tả triệu chứng.
  *
- * Có tiền tố này thì service BỎ state cũ, coi mô tả của thẻ là toàn bộ đầu vào.
+ * Vì sao mang slug chứ không mang mô tả (đây là chỗ đã đổi): bấm thẻ nghĩa là
+ * người dùng đã ĐỐI CHIẾU ruộng nhà mình với đặc trưng in trên thẻ và khẳng định
+ * "đúng bệnh này". Đó là câu trả lời cuối cùng, không phải một mô tả mới cần
+ * chẩn lại. Bản cũ gửi lên `viTri, hinhDang, mauSac` của thẻ rồi cho chạy lại cả
+ * vòng trích slot → chấm điểm → `decideNext`, dẫn tới hai kiểu hỏng thật:
+ *  - Mô tả của thẻ chỉ có 3 chiều nên `phanBo` vẫn trống → còn chiều bắt buộc
+ *    chưa hỏi → bot HỎI TIẾP dù người dùng đã chọn xong bệnh.
+ *  - Chấm lại điểm có thể ra bệnh KHÁC cái vừa bấm (mô tả 3 chiều của hai bệnh
+ *    gần nhau vốn là lý do phải bung thẻ), hoặc gap không đủ → bung thẻ lần nữa.
+ *
+ * Có slug thì service nạp thẳng bệnh đó ra trả lời, bỏ qua toàn bộ khâu tính toán.
  */
 export const CHOICE_PREFIX = '__benh__';
 
-/** Câu này có phải do người dùng bấm thẻ bệnh không. */
+/** Slug bệnh người dùng vừa bấm thẻ; null nếu câu này không phải bấm thẻ. */
 export function parseChoiceQuery(text: string): string | null {
   if (!text.startsWith(CHOICE_PREFIX)) return null;
   const value = text.slice(CHOICE_PREFIX.length).trim();
@@ -244,11 +325,47 @@ export type DiagnosisOutcome =
   /** Hết lượt / hết chiều / không bệnh nào đủ giống → bung thẻ cho người dùng chọn. */
   | { kind: 'insufficient'; reason: InsufficientReason; candidates: DiseaseScore[] };
 
+/**
+ * Lý do không chốt được. Bốn giá trị đầu ánh xạ đúng bảng 4 TRẠNG THÁI của tài
+ * liệu (Bước 4) — xem `classifyState`:
+ *
+ *   s₁ < t_low                    → 'low_confidence'  (LOW CONFIDENCE)
+ *   t_low ≤ s₁ < t_high           → 'uncertain'       (UNCERTAIN)
+ *   s₁ ≥ t_high, gap ≥ m          → CHỐT, không phải insufficient (ACCEPT)
+ *   s₁ ≥ t_high, gap < m          → 'ambiguous'       (AMBIGUOUS)
+ *
+ * Ba giá trị còn lại là tình huống vận hành tài liệu không nêu (hết lượt, chưa
+ * tả gì, lỗi embedding).
+ */
 export type InsufficientReason =
   | 'no_candidates' // không chấm được điểm (chưa tả gì / lỗi embedding)
-  | 'low_score' // tả đủ chiều rồi mà không bệnh nào đủ giống → nghi ngoài DB
+  | 'low_confidence' // s₁ < t_low: chưa hiểu đang tả gì → xin tả thêm / gửi ảnh
+  | 'uncertain' // t_low ≤ s₁ < t_high: nhận ra vùng bệnh nhưng chưa đủ chắc
+  | 'ambiguous' // điểm đủ nhưng gap < m: phân vân giữa top-1 và top-2
   | 'max_turns' // hết lượt hỏi
   | 'no_more_dims'; // hết chiều để hỏi
+
+/** Bốn trạng thái của tài liệu (Bước 4) — tên giữ nguyên để đối chiếu khi báo cáo. */
+export type DiagnosisStateLabel =
+  | 'LOW_CONFIDENCE'
+  | 'UNCERTAIN'
+  | 'ACCEPT'
+  | 'AMBIGUOUS';
+
+/**
+ * Phân loại một kết quả chấm điểm vào 4 trạng thái của tài liệu.
+ *
+ * Tách riêng khỏi `decideNext` để script đo (sweep-four-states.ts) dùng lại được
+ * ĐÚNG luật đang chạy, không phải chép lại điều kiện.
+ */
+export function classifyState(
+  top1Score: number,
+  gap: number,
+): DiagnosisStateLabel {
+  if (top1Score < MIN_SCORE_UNCERTAIN) return 'LOW_CONFIDENCE';
+  if (top1Score < MIN_SCORE_TO_CONCLUDE) return 'UNCERTAIN';
+  return gap >= MIN_GAP_TO_CONCLUDE ? 'ACCEPT' : 'AMBIGUOUS';
+}
 
 /**
  * Gộp slot mới vào slot cũ — MỖI CHIỀU GIỮ ĐÚNG MỘT GIÁ TRỊ.
@@ -259,7 +376,7 @@ export type InsufficientReason =
  * - Chiều đã có giá trị mà lượt này nói lại thì GHI ĐÈ, không nối thêm. Tài liệu
  *   khai báo các slot tả vết bệnh là enum một giá trị (mục 8) và merge bằng
  *   `result[key] = value` (mục 14) — chỉ slot đa trị thật (thời tiết, côn trùng)
- *   mới nối mảng, mà 5 chiều ở đây không có chiều nào như vậy.
+ *   mới nối mảng, mà 4 chiều ở đây không có chiều nào như vậy.
  *
  * Vì sao ghi đè chứ không nối (đây là chỗ đã đổi):
  * - Nối làm một chiều có nhiều cụm rời, mà chấm điểm thì ghép lại thành khối —
@@ -314,11 +431,12 @@ export function filledDims(slots: SymptomSlots): DiseaseDim[] {
 /**
  * Quyết định: chốt bệnh / hỏi thêm / bung thẻ chọn.
  *
- * Tương ứng `should_finish` của tài liệu (mục 21). Điều kiện chốt phải thỏa CẢ BA:
- * đã hỏi đủ các chiều bắt buộc, điểm trên sàn, và cách biệt rõ.
+ * Cài đúng bảng 4 TRẠNG THÁI của Threshold.pdf (Bước 4). Điều kiện chốt thỏa HAI
+ * điều kiện tài liệu nêu: điểm trên sàn (`s₁ ≥ t`) và cách biệt rõ (`gap ≥ m`).
  *
- * Vòng đời một phiên: hỏi lần lượt cho đủ REQUIRED_DIMS → đủ rồi thì hoặc chốt,
- * hoặc bung thẻ.
+ * Vòng đời một phiên: chưa đủ điểm/cách biệt thì hỏi lần lượt các chiều trong
+ * `ASKABLE_DIMS`; hễ đạt cả hai ngưỡng là chốt NGAY, không hỏi nốt cho đủ chiều.
+ * Hỏi hết chiều mà vẫn chưa đạt → bung thẻ bệnh cho người dùng chọn.
  *
  * Vì sao cần cả điểm VÀ gap (đã đo, không thừa):
  * - "có đốm": điểm 0.734 không thấp, nhưng gap 0.007 → Đốm nâu và Lem lép hạt
@@ -327,8 +445,8 @@ export function filledDims(slots: SymptomSlots): DiseaseDim[] {
  *   chỉ xét gap thì có ca ngoài DB lọt qua. → điểm chặn.
  *
  * @param nextDims các chiều còn hỏi được, đã xếp theo khả năng phân biệt giảm dần
- *                 (từ DimScoringService.rankDiscriminativeDims) — chỉ dùng để chọn
- *                 hỏi chiều bắt buộc nào TRƯỚC khi các chiều bắt buộc còn thiếu.
+ *                 (từ DimScoringService.rankDiscriminativeDims) — dùng để chọn hỏi
+ *                 chiều nào TRƯỚC trong số các chiều chưa hỏi.
  * @param conflict mâu thuẫn trong slot nếu có (từ DimScoringService.findConflict)
  */
 export function decideNext(
@@ -382,21 +500,18 @@ export function decideNext(
   const gap = scores.length > 1 ? top.score - scores[1].score : 1;
   const filled = filledDims(state.slots);
 
-  // Chiều bắt buộc còn THIẾU = chưa có đáp án VÀ chưa hỏi.
-  //
-  // Đã hỏi mà người dùng không trả lời được (nói "không biết", hoặc tả sang chiều
-  // khác) thì coi như xong phần bắt buộc — nếu không sẽ hỏi lại mãi một câu họ
-  // không biết trả lời, đúng cảnh báo của tài liệu mục 33.
-  const thieuBatBuoc = REQUIRED_DIMS.filter(
-    (d) => !filled.includes(d) && !state.askedDims.includes(d),
-  );
-
-  const duChieu = thieuBatBuoc.length === 0;
   const duDiem = top.score >= MIN_SCORE_TO_CONCLUDE;
   const duCachBiet = gap >= MIN_GAP_TO_CONCLUDE;
 
-  // CHỐT: đã hỏi đủ mặt các chiều bắt buộc, điểm trên sàn, và cách biệt rõ.
-  if (duChieu && duDiem && duCachBiet) {
+  // CHỐT — trạng thái ACCEPT của tài liệu (Bước 4): điểm trên sàn VÀ cách biệt rõ.
+  //
+  // Đúng hai điều kiện tài liệu nêu, không thêm gì. Trước đây ở đây còn đòi phải
+  // hỏi cho đủ 4 chiều mới được chốt; điều kiện đó đã BỎ (08/08/2026) vì nó không
+  // có trong tài liệu và làm bot hỏi thêm cả khi đã đủ căn cứ.
+  //
+  // Điều này có nghĩa: người dùng tả một câu mà đạt điểm và cách biệt là chốt
+  // ngay, không hỏi câu nào. Đó là hành vi tài liệu mô tả.
+  if (duDiem && duCachBiet) {
     return { kind: 'completed', disease: top, score: top.score, gap };
   }
 
@@ -404,16 +519,23 @@ export function decideNext(
     return { kind: 'insufficient', reason: 'max_turns', candidates };
   }
 
-  // Còn chiều BẮT BUỘC chưa hỏi → hỏi tiếp, chưa xét điểm/gap.
+  // Chưa chốt được mà còn chiều chưa hỏi → HỎI THÊM.
   //
-  // Đây là chỗ khác tài liệu (mục 20 cho phép dừng sớm khi gap đã lớn): ở đây cứ
-  // còn chiều bắt buộc là còn hỏi, kể cả khi điểm/gap đã đủ. Đánh đổi: hội thoại
-  // dài hơn 1-2 câu, nhưng không chốt bệnh khi mới biết 2-3/4 chiều.
-  if (!duChieu) {
-    // Trong các chiều bắt buộc còn thiếu, ưu tiên chiều phân biệt được ứng viên
-    // tốt nhất (nextDims đã xếp theo thứ tự đó).
-    const dim =
-      nextDims.find((d) => thieuBatBuoc.includes(d)) ?? thieuBatBuoc[0];
+  // Đây là cột "Hành động" của tài liệu cho hai trạng thái LOW_CONFIDENCE
+  // ("yêu cầu mô tả thêm") và UNCERTAIN/AMBIGUOUS ("hỏi triệu chứng phân biệt"):
+  // cả ba đều dẫn tới hỏi thêm chứ không phải bỏ cuộc, chừng nào còn chiều để hỏi.
+  //
+  // Chiều còn hỏi được = chưa có đáp án VÀ chưa hỏi. Đã hỏi mà người dùng không
+  // trả lời được (bấm "Không rõ", hoặc tả sang chiều khác) thì không hỏi lại —
+  // nếu không sẽ lặp mãi một câu họ không biết trả lời (tài liệu RAG mục 33).
+  const conHoiDuoc = ASKABLE_DIMS.filter(
+    (d) => !filled.includes(d) && !state.askedDims.includes(d),
+  );
+
+  if (conHoiDuoc.length > 0) {
+    // Ưu tiên chiều phân biệt được các ứng viên đang dẫn đầu tốt nhất (nextDims đã
+    // xếp theo thứ tự đó) — đúng tinh thần "hỏi triệu chứng phân biệt Top-1/Top-2".
+    const dim = nextDims.find((d) => conHoiDuoc.includes(d)) ?? conHoiDuoc[0];
     return {
       kind: 'need_more',
       dim,
@@ -434,12 +556,19 @@ export function decideNext(
   // dùng chọn. Hết chiều để hỏi rồi thì để họ nhìn thẻ tự đối chiếu nhanh hơn là
   // bắt tả thêm.
   //
-  // Phân biệt hai lý do để câu trả lời nói đúng tình trạng:
-  //  - điểm thấp  → nghi bệnh NGOÀI DB (mô tả không giống bệnh nào)
-  //  - điểm đủ mà gap nhỏ → nhiều bệnh cùng khớp, cần người dùng phân định
+  // Lý do lấy từ BẢNG 4 TRẠNG THÁI của tài liệu (Bước 4) — ba trạng thái không
+  // phải ACCEPT dẫn tới ba câu trả lời khác nhau, vì người dùng xử lý chúng khác
+  // nhau: "chưa hiểu bạn tả gì" ≠ "nhận ra nhưng chưa chắc" ≠ "phân vân giữa hai
+  // bệnh cụ thể". Trạng thái ACCEPT đã được xử ở nhánh `completed` phía trên.
+  const state4 = classifyState(top.score, gap);
   return {
     kind: 'insufficient',
-    reason: duDiem ? 'no_more_dims' : 'low_score',
+    reason:
+      state4 === 'LOW_CONFIDENCE'
+        ? 'low_confidence'
+        : state4 === 'UNCERTAIN'
+          ? 'uncertain'
+          : 'ambiguous',
     candidates,
   };
 }
@@ -499,7 +628,6 @@ const DIM_QUESTION: Record<DiseaseDim, string> = {
   hinhDang: 'Vết bệnh có hình dạng gần giống lựa chọn nào?',
   mauSac: 'Vết bệnh có màu như thế nào?',
   phanBo: 'Các vết bệnh phân bố ra sao?',
-  giaiDoan: 'Ruộng lúa nhà mình đang ở giai đoạn nào?',
 };
 
 /**
@@ -527,50 +655,57 @@ const DIM_QUESTION: Record<DiseaseDim, string> = {
  */
 const DIM_OPTIONS: Record<DiseaseDim, DimOption[]> = {
   viTri: [
-    { slug: 'dao-on-la', label: 'Giữa phiến lá, cách xa mép lá — trên lá non', value: 'giữa phiến lá, phần thịt lá, cách xa mép lá, trên lá non' },
-    { slug: 'dom-nau', label: 'Khắp mặt lá, cả mặt trên lẫn mặt dưới — trên lá già', value: 'khắp bề mặt lá, rải đều cả mặt trên và mặt dưới, trên lá già' },
+    { slug: 'dao-on-la', label: 'Giữa phiến lá, cách xa mép lá, trên lá non', value: 'giữa phiến lá, phần thịt lá, cách xa mép lá, trên lá non' },
+    { slug: 'dom-nau', label: 'Khắp mặt lá, cả mặt trên lẫn mặt dưới, trên lá già', value: 'khắp bề mặt lá, rải đều cả mặt trên và mặt dưới, trên lá già' },
     { slug: 'bac-la-chay-bia-la', label: 'Mép lá, bắt đầu từ bìa lá gần chóp', value: 'mép lá và đỉnh lá, bắt đầu từ bìa lá gần chóp lá' },
-    { slug: 'dao-on-co-bong', label: 'Cổ bông, cổ gié — chỗ bông nối vào thân', value: 'cổ bông, cổ gié, ngay chỗ bông nối vào thân' },
+    { slug: 'dao-on-co-bong', label: 'Cổ bông, cổ gié, chỗ bông nối vào thân', value: 'cổ bông, cổ gié, ngay chỗ bông nối vào thân' },
     { slug: 'lem-lep-hat', label: 'Trên vỏ trấu, vỏ hạt lúa', value: 'vỏ hạt lúa, trên vỏ trấu và hạt gạo bên trong' },
     { label: 'Không rõ', value: '' },
   ],
   hinhDang: [
     { slug: 'dao-on-la', label: 'Hình thoi, hai đầu nhọn thuôn như con mắt', value: 'hình thoi điển hình, hai đầu nhọn thuôn lại như con mắt' },
-    { slug: 'dom-nau', label: 'Chấm tròn nhỏ như hạt vừng, hai đầu tròn tù', value: 'chấm tròn nhỏ, bầu dục giống hạt vừng, hai đầu tròn tù' },
+    // Chunk `hinhDang` của Đốm nâu đã đổi (không còn "hạt vừng"/"hai đầu tròn tù");
+    // đặc điểm định danh hiện tại là ĐƯỜNG VIỀN ĐẬM + HÌNH TRÒN ĐỒNG TÂM. Value cũ
+    // bám cụm đã bị xóa nên chấm ra Đạo ôn lá — xem scripts/_verify-dim-options.ts.
+    { slug: 'dom-nau', label: 'Tròn hoặc bầu dục, viền ngoài đậm màu hơn', value: 'vết bệnh hình tròn hoặc hình bầu dục, phía ngoài có đường viền đậm màu hơn so với các hình tròn đồng tâm' },
     { slug: 'bac-la-chay-bia-la', label: 'Sọc dài chạy dọc như giọt dầu loang', value: 'sọc dài chạy dọc như vết giọt dầu loang theo mép lá' },
     { slug: 'dao-on-co-bong', label: 'Vành thắt quanh cổ bông', value: 'vành thắt theo chu vi cổ bông' },
     { slug: 'lem-lep-hat', label: 'Mảng loang lổ, lấm tấm, không có hình cố định', value: 'mảng loang lổ bao phủ, lấm tấm, không có hình dạng cố định' },
     { label: 'Không rõ', value: '' },
   ],
   mauSac: [
-    { slug: 'dao-on-la', label: 'Giữa vết xám tro, xám trắng — viền ngoài nâu', value: 'viền ngoài màu nâu và tâm giữa vết màu xám tro xám trắng' },
-    { slug: 'dom-nau', label: 'Nâu nhạt, có quầng vàng bao quanh vết', value: 'màu nâu nhạt, xung quanh mỗi vết có một quầng vàng bao quanh' },
+    { slug: 'dao-on-la', label: 'Giữa vết xám tro, xám trắng, viền ngoài nâu', value: 'viền ngoài màu nâu và tâm giữa vết màu xám tro xám trắng' },
+    // Chunk `mauSac` của Đốm nâu không còn "quầng vàng" — chỉ còn diễn tiến nâu
+    // nhạt → nâu đậm. Value cũ vẫn qua được nhưng gap chỉ 0.0003 (sát ngưỡng m).
+    { slug: 'dom-nau', label: 'Nâu nhạt lúc đầu, sau đậm dần lên', value: 'màu nâu nhạt ban đầu, sau đó phát triển thành màu nâu đậm hơn' },
     { slug: 'bac-la-chay-bia-la', label: 'Vàng xám nhạt rồi khô bạc trắng', value: 'vết cháy màu vàng xám nhạt rồi khô bạc trắng' },
     { slug: 'dao-on-co-bong', label: 'Xám đen, thâm đen sạm', value: 'chấm màu xám đen thâm đen sạm' },
     { slug: 'lem-lep-hat', label: 'Nâu thẫm, nâu đen trên vỏ hạt', value: 'màu nâu thẫm hoặc mảng nâu đen trên vỏ hạt' },
     { label: 'Không rõ', value: '' },
   ],
   phanBo: [
-    { slug: 'dao-on-la', label: 'Các vết dính liền, chập vào nhau thành mảng lớn', value: 'các vết liên kết dày đặc chập vào nhau thành mảng lớn' },
-    { slug: 'dom-nau', label: 'Mỗi vết tách rời độc lập, rất nhiều vết', value: 'rải rác riêng lẻ, mỗi vết tách rời độc lập, mật số rất nhiều' },
+    // Đạo ôn lá có HAI pha phân bố, chunk phanBo trong DB tả cả hai ("vết cấp tính
+    // liên kết dày đặc chập vào nhau thành mảng lớn; vết mãn tính rải từng cái").
+    // Nút cũ chỉ nói pha nặng nên người đang ở giai đoạn đầu — lúc vết còn rời rạc,
+    // cũng là lúc cần phát hiện sớm nhất — không thấy lựa chọn nào giống ruộng mình.
+    //
+    // Nói "rời rạc" TRƠN thì đụng nút đốm nâu ngay dưới ("mỗi vết tách rời độc lập"),
+    // hai nút thành gần đồng nghĩa. Nên giữ dấu hiệu tách hai bệnh: đạo ôn lá là vết
+    // rời CÓ XU HƯỚNG CHẬP LẠI khi nặng, đốm nâu thì luôn rời và ĐẾM ĐƯỢC HÀNG CHỤC.
+    { slug: 'dao-on-la', label: 'Ban đầu vài vết rời, nặng thì chập vào nhau thành mảng', value: 'lúc đầu vết rải từng cái riêng lẻ, khi nặng các vết liên kết dày đặc chập vào nhau thành mảng lớn' },
+    // ⚠️ Value cũ ("mỗi vết tách rời độc lập") NGƯỢC NGHĨA chunk hiện tại — chunk
+    // nói các vết đi "theo từng đám". Bấm nút này chấm ra Đạo ôn lá (0.896) vì bệnh
+    // đó mới là bệnh có vết "rải từng cái riêng lẻ".
+    //
+    // Dấu hiệu tách Đốm nâu khỏi Đạo ôn lá ở chiều này nay là: chấm TO NHỎ KHÔNG
+    // ĐỀU + nằm ở NỬA CUỐI lá + đi thành ĐÁM KHẮP RUỘNG (Đạo ôn lá thì vết rời rồi
+    // chập lại thành mảng lớn trên cùng một lá).
+    { slug: 'dom-nau', label: 'Chấm to nhỏ không đều, thành từng đám khắp ruộng', value: 'những chấm to nhỏ không đều nhau, xuất hiện nhiều ở cả 2 mặt lá phần nửa cuối, theo từng đám khắp cả ruộng' },
     { slug: 'bac-la-chay-bia-la', label: 'Liền một vệt dài từ mép lá ăn vào', value: 'liền thành một vệt dài liên tục từ mép lá ăn vào, không tách thành đốm rời' },
     { slug: 'dao-on-co-bong', label: 'Khoanh vòng quanh cổ bông, mỗi bông một vết', value: 'khoanh vòng quanh một điểm ở cổ bông, mỗi bông một vết thắt' },
     // Value bám sát nội dung chunk phanBo của lem-lep-hat để chọn nút này thì
     // khớp đúng nó, không lệch sang đạo ôn cổ bông (bệnh cùng giai đoạn sau trỗ).
     { slug: 'lem-lep-hat', label: 'Lấm tấm trên vỏ hạt, loang dần phủ kín hạt', value: 'vết nằm rải trên vỏ hạt, lấm tấm rồi loang rộng phủ kín cả hạt, hạt bệnh xen hạt lành' },
-    { label: 'Không rõ', value: '' },
-  ],
-  // Giai đoạn lúa — chiều nông dân LUÔN trả lời được chắc chắn (ruộng nhà mình
-  // đang đẻ nhánh hay sắp gặt thì ai cũng biết), khác hẳn các chiều tả vết bệnh.
-  //
-  // Nhãn ghép giai đoạn + dấu hiệu nhận biết ngoài ruộng ("lúa còn thấp, chưa có
-  // đòng") để người không thuộc thuật ngữ vẫn chọn đúng.
-  giaiDoan: [
-    { slug: 'dao-on-la', label: 'Đẻ nhánh — lúa còn non, chưa có đòng', value: 'lúa còn non đang đẻ nhánh rộ, chưa làm đòng' },
-    { slug: 'bac-la-chay-bia-la', label: 'Làm đòng — sắp trỗ', value: 'lúa đã qua đẻ nhánh đang làm đòng, sắp trỗ' },
-    { slug: 'dao-on-co-bong', label: 'Đang trỗ bông', value: 'lúa đang trỗ bông, bông vừa nhú ra khỏi bẹ' },
-    { slug: 'lem-lep-hat', label: 'Ngậm sữa, vào chắc — đã có hạt', value: 'lúa trỗ xong đang ngậm sữa vào chắc, trên bông đã có hạt' },
-    { slug: 'dom-nau', label: 'Sắp thu hoạch — lúa đã già', value: 'lúa già cuối vụ đã chín sắp thu hoạch sắp gặt' },
     { label: 'Không rõ', value: '' },
   ],
 };
@@ -625,24 +760,46 @@ export function optionsForCandidates(
   );
 }
 
-/** Nhãn tiếng Việt cho lý do không chốt được — dùng khi soạn câu trả lời. */
+/**
+ * Nhãn tiếng Việt cho lý do không chốt được — dùng khi soạn câu trả lời.
+ *
+ * Ba câu đầu là cột "Hành động" của bảng 4 trạng thái trong tài liệu (Bước 4).
+ * Chúng phải nói ĐÚNG tình trạng vì người dùng xử lý ba tình trạng này khác nhau:
+ * điểm quá thấp thì họ cần tả thêm, điểm lưng chừng thì họ cần tả kỹ hơn chỗ đang
+ * mơ hồ, còn phân vân giữa hai bệnh thì họ cần so hai bệnh cụ thể trên thẻ.
+ */
 export function insufficientHint(reason: InsufficientReason): string {
   switch (reason) {
-    case 'low_score':
+    case 'low_confidence':
+      // LOW CONFIDENCE — tài liệu: "Chưa đủ thông tin; yêu cầu mô tả thêm hoặc ảnh."
       // Đây là ca đáng nói rõ nhất: có thể là bệnh chưa có trong dữ liệu.
       return (
         'Mô tả của bạn không khớp rõ với bệnh nào trong dữ liệu của mình, ' +
-        'có thể đây là bệnh hoặc rối loạn khác mình chưa có.'
+        'có thể đây là bệnh hoặc rối loạn khác mình chưa có. Bạn tả thêm giúp ' +
+        'mình vài dấu hiệu nữa, hoặc gửi ảnh vết bệnh nhé.'
       );
-    case 'no_more_dims':
-      // Điểm đủ nhưng nhiều bệnh khớp sát nhau — nói rõ là "khó phân biệt" chứ
-      // không phải "không nhận ra", vì hai tình trạng này người dùng xử lý khác nhau.
+    case 'uncertain':
+      // UNCERTAIN — tài liệu: "Hỏi triệu chứng phân biệt giữa Top-1 và Top-2."
+      // Đã hỏi hết chiều bắt buộc rồi nên không hỏi thêm được nữa, chuyển sang
+      // bung thẻ để người dùng tự đối chiếu.
+      return (
+        'Mình nhận ra ruộng nhà mình có dấu hiệu bệnh nhưng chưa đủ chắc để ' +
+        'chốt hẳn một bệnh.'
+      );
+    case 'ambiguous':
+      // AMBIGUOUS — tài liệu: "Nêu Top-2 và hỏi câu phân biệt."
+      // Nói rõ là "khó phân biệt" chứ không phải "không nhận ra": điểm đã đủ cao,
+      // chỉ là nhiều bệnh cùng khớp sát nhau.
       return (
         'Các dấu hiệu bạn tả khớp với nhiều bệnh gần giống nhau nên mình chưa ' +
         'dám chốt hẳn một bệnh.'
       );
     case 'max_turns':
       return 'Mình đã hỏi mấy ý chính nhưng vẫn chưa đủ căn cứ để chốt một bệnh.';
+    case 'no_more_dims':
+      return (
+        'Mình đã hỏi hết các ý chính nhưng vẫn chưa đủ căn cứ để chốt một bệnh.'
+      );
     case 'no_candidates':
     default:
       return 'Mình chưa nắm được dấu hiệu nào cụ thể trên ruộng nhà mình.';
@@ -651,8 +808,13 @@ export function insufficientHint(reason: InsufficientReason): string {
 
 /** Xuất hằng số để script đo dùng cùng một ngưỡng với code thật. */
 export const THRESHOLDS = {
+  /** t_high của tài liệu — điểm sàn để được ACCEPT. */
   MIN_SCORE_TO_CONCLUDE,
+  /** t_low của tài liệu — dưới mức này là LOW_CONFIDENCE. */
+  MIN_SCORE_UNCERTAIN,
+  /** m của tài liệu — cách biệt tối thiểu giữa top-1 và top-2. */
   MIN_GAP_TO_CONCLUDE,
-  REQUIRED_DIMS,
+  /** Các chiều bot có thể hỏi khi chưa chốt được — KHÔNG phải điều kiện để chốt. */
+  ASKABLE_DIMS,
   MAX_ASK_TURNS,
 };

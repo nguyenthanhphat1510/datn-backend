@@ -1,0 +1,1754 @@
+{
+  "meta": {
+    "scoredAt": "2026-08-08T10:10:23.332Z",
+    "split": "validation",
+    "topK": 10,
+    "embeddingModel": "gemini-embedding-001",
+    "embeddingDim": 768,
+    "taskType": "RETRIEVAL_QUERY",
+    "vectorIndex": "technique_vector_index",
+    "chunkCount": 34
+  },
+  "rows": [
+    {
+      "text": "Trước khi sạ đất ngâm nước lâu quá có sao không",
+      "label": "in_scope",
+      "kind": "",
+      "topScores": [
+        0.8741254806518555,
+        0.8640109300613403,
+        0.860409677028656,
+        0.8603993058204651,
+        0.846805214881897,
+        0.8451629877090454,
+        0.8425031900405884,
+        0.8406754732131958,
+        0.8394976854324341,
+        0.8370941877365112
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Ruộng phải làm phẳng cỡ nào là đạt",
+      "label": "in_scope",
+      "kind": "",
+      "topScores": [
+        0.8708447813987732,
+        0.8676073551177979,
+        0.8674243688583374,
+        0.8605856895446777,
+        0.8498446941375732,
+        0.84903484582901,
+        0.8472561836242676,
+        0.8425980806350708,
+        0.8370227813720703,
+        0.8351519107818604
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Đất sau khi cày xong bao lâu thì được sạ",
+      "label": "in_scope",
+      "kind": "",
+      "topScores": [
+        0.859266996383667,
+        0.8588777184486389,
+        0.8573015332221985,
+        0.8552811145782471,
+        0.8486788272857666,
+        0.8459299802780151,
+        0.8457027673721313,
+        0.8447166681289673,
+        0.8422473669052124,
+        0.8415308594703674
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Mỗi công đất sạ bao nhiêu ký giống là vừa",
+      "label": "in_scope",
+      "kind": "",
+      "topScores": [
+        0.880321741104126,
+        0.874099612236023,
+        0.8719175457954407,
+        0.8663918972015381,
+        0.8649961948394775,
+        0.857059121131897,
+        0.8543157577514648,
+        0.8530688881874084,
+        0.8523550629615784,
+        0.8523319959640503
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Ngâm ủ giống theo hướng dẫn nào",
+      "label": "in_scope",
+      "kind": "",
+      "topScores": [
+        0.863849401473999,
+        0.8515337705612183,
+        0.8433693647384644,
+        0.8421304225921631,
+        0.8325414657592773,
+        0.8267006874084473,
+        0.826392412185669,
+        0.8261569142341614,
+        0.8252294063568115,
+        0.8248746991157532
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Sạ hàng thì khoảng cách hàng bao nhiêu là chuẩn",
+      "label": "in_scope",
+      "kind": "",
+      "topScores": [
+        0.8592588901519775,
+        0.8494759798049927,
+        0.8393206596374512,
+        0.8372738361358643,
+        0.8362703323364258,
+        0.8315271735191345,
+        0.8259304761886597,
+        0.8230199813842773,
+        0.8228713274002075,
+        0.8217928409576416
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Sạ cụm cách nhau mấy phân",
+      "label": "in_scope",
+      "kind": "",
+      "topScores": [
+        0.8732128739356995,
+        0.8554905652999878,
+        0.8494005799293518,
+        0.8445771932601929,
+        0.8405465483665466,
+        0.8378350734710693,
+        0.8369566202163696,
+        0.8360897302627563,
+        0.8354470729827881,
+        0.8325293064117432
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Hạt giống lúc sạ nên vùi sâu cỡ nào",
+      "label": "in_scope",
+      "kind": "",
+      "topScores": [
+        0.8862663507461548,
+        0.8675945997238159,
+        0.8636845350265503,
+        0.8617437481880188,
+        0.8561874628067017,
+        0.8530429601669312,
+        0.8512527346611023,
+        0.8413978219032288,
+        0.8389955759048462,
+        0.8376638889312744
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Lúa mới sạ được mấy ngày thì nên giữ nước",
+      "label": "in_scope",
+      "kind": "",
+      "topScores": [
+        0.8995544910430908,
+        0.891033411026001,
+        0.8740673661231995,
+        0.8614209890365601,
+        0.8614063262939453,
+        0.8505274057388306,
+        0.8504248857498169,
+        0.8477872014045715,
+        0.847747802734375,
+        0.8428453207015991
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Giai đoạn nào trong ruộng nên rút nước khô",
+      "label": "in_scope",
+      "kind": "",
+      "topScores": [
+        0.8976577520370483,
+        0.8938056230545044,
+        0.8904643058776855,
+        0.8634321093559265,
+        0.8633401393890381,
+        0.8601655960083008,
+        0.8555316925048828,
+        0.8444707989692688,
+        0.8429380655288696,
+        0.8427810072898865
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Trước khi gặt bao lâu thì rút nước ruộng",
+      "label": "in_scope",
+      "kind": "",
+      "topScores": [
+        0.8889878392219543,
+        0.8859675526618958,
+        0.8847203850746155,
+        0.863771915435791,
+        0.8562500476837158,
+        0.8525468111038208,
+        0.8470853567123413,
+        0.8431997299194336,
+        0.8419713973999023,
+        0.8388744592666626
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Bón lót gồm những loại phân gì",
+      "label": "in_scope",
+      "kind": "",
+      "topScores": [
+        0.8673955202102661,
+        0.8496723175048828,
+        0.8432974815368652,
+        0.843181848526001,
+        0.8394353985786438,
+        0.8330495953559875,
+        0.8318973183631897,
+        0.8306354284286499,
+        0.8274918794631958,
+        0.8234788179397583
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Đất chua nhiều thì bón vôi bao nhiêu",
+      "label": "in_scope",
+      "kind": "",
+      "topScores": [
+        0.8694406747817993,
+        0.8485370874404907,
+        0.8451337218284607,
+        0.8248178958892822,
+        0.8204147219657898,
+        0.8180657625198364,
+        0.8178626298904419,
+        0.8167226314544678,
+        0.8085364103317261,
+        0.8082600831985474
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Vụ đông xuân bón đạm bao nhiêu một ha",
+      "label": "in_scope",
+      "kind": "",
+      "topScores": [
+        0.8693413734436035,
+        0.8683856725692749,
+        0.8620136380195618,
+        0.8444688320159912,
+        0.8403520584106445,
+        0.8330058455467224,
+        0.8322293758392334,
+        0.8277562260627747,
+        0.8269306421279907,
+        0.8194399476051331
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Sạ lúa có vùi phân thì giảm đạm bao nhiêu",
+      "label": "in_scope",
+      "kind": "",
+      "topScores": [
+        0.9041160345077515,
+        0.8793613910675049,
+        0.8754814863204956,
+        0.8668656349182129,
+        0.8603940010070801,
+        0.8564333915710449,
+        0.8553392887115479,
+        0.8549792766571045,
+        0.8517619371414185,
+        0.8517480492591858
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Bón thúc lần 1 là mấy ngày sau sạ",
+      "label": "in_scope",
+      "kind": "",
+      "topScores": [
+        0.876084566116333,
+        0.8693989515304565,
+        0.8614541888237,
+        0.8610398769378662,
+        0.858397901058197,
+        0.8532910346984863,
+        0.8486506938934326,
+        0.8413249254226685,
+        0.8380110263824463,
+        0.8319071531295776
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Bón thúc lần 2 gồm phân gì",
+      "label": "in_scope",
+      "kind": "",
+      "topScores": [
+        0.8812735080718994,
+        0.863014817237854,
+        0.8474554419517517,
+        0.8430597186088562,
+        0.8405618071556091,
+        0.840395450592041,
+        0.8399114608764648,
+        0.8383077383041382,
+        0.829869270324707,
+        0.822906494140625
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Bón thúc lần 3 tỷ lệ đạm kali bao nhiêu",
+      "label": "in_scope",
+      "kind": "",
+      "topScores": [
+        0.8803033828735352,
+        0.8643754124641418,
+        0.8502033948898315,
+        0.8410907983779907,
+        0.8352891206741333,
+        0.833621621131897,
+        0.8326944708824158,
+        0.8315414786338806,
+        0.821868896484375,
+        0.8202049732208252
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Dùng bảng so màu lá để làm gì",
+      "label": "in_scope",
+      "kind": "",
+      "topScores": [
+        0.8313886523246765,
+        0.8025695085525513,
+        0.8024812936782837,
+        0.7957174777984619,
+        0.7931298017501831,
+        0.7927701473236084,
+        0.7917741537094116,
+        0.7916399240493774,
+        0.7913235425949097,
+        0.7907898426055908
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Phun thuốc sâu bệnh theo nguyên tắc nào",
+      "label": "in_scope",
+      "kind": "",
+      "topScores": [
+        0.8817931413650513,
+        0.8742383718490601,
+        0.8445226550102234,
+        0.8333303928375244,
+        0.8270314335823059,
+        0.8252471685409546,
+        0.819290280342102,
+        0.8188213109970093,
+        0.8184640407562256,
+        0.8182011842727661
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Ưu tiên loại thuốc bảo vệ thực vật nào",
+      "label": "in_scope",
+      "kind": "",
+      "topScores": [
+        0.9006271362304688,
+        0.8755700588226318,
+        0.860252857208252,
+        0.8512902855873108,
+        0.8349410891532898,
+        0.8323559761047363,
+        0.81834876537323,
+        0.8159810304641724,
+        0.814703106880188,
+        0.8130151033401489
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Lúa chín bao nhiêu phần trăm thì gặt",
+      "label": "in_scope",
+      "kind": "",
+      "topScores": [
+        0.8909317255020142,
+        0.8721438646316528,
+        0.8692556619644165,
+        0.8653661012649536,
+        0.8498042821884155,
+        0.8479022979736328,
+        0.8460668325424194,
+        0.8459246754646301,
+        0.8446146845817566,
+        0.8434889316558838
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Gặt xong sấy trong bao lâu",
+      "label": "in_scope",
+      "kind": "",
+      "topScores": [
+        0.893208920955658,
+        0.8653165102005005,
+        0.8553080558776855,
+        0.8533523082733154,
+        0.8490009307861328,
+        0.8488583564758301,
+        0.8477276563644409,
+        0.8433383703231812,
+        0.8381134271621704,
+        0.8366905450820923
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Lúa thương phẩm sấy đạt độ ẩm bao nhiêu",
+      "label": "in_scope",
+      "kind": "",
+      "topScores": [
+        0.9101234674453735,
+        0.8943405151367188,
+        0.8888660669326782,
+        0.8487241268157959,
+        0.8346041440963745,
+        0.8301597833633423,
+        0.8293601274490356,
+        0.8272560834884644,
+        0.8252685070037842,
+        0.8226354122161865
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Lúa giống cần sấy khô tới độ ẩm nào",
+      "label": "in_scope",
+      "kind": "",
+      "topScores": [
+        0.9018545746803284,
+        0.8884103894233704,
+        0.8815054297447205,
+        0.8512887954711914,
+        0.8503828048706055,
+        0.8480855226516724,
+        0.8458281755447388,
+        0.8380700349807739,
+        0.8349689245223999,
+        0.8344765901565552
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Bảo quản lúa nên dùng kho kiểu gì",
+      "label": "in_scope",
+      "kind": "",
+      "topScores": [
+        0.887905478477478,
+        0.8771663308143616,
+        0.8615679740905762,
+        0.8576602339744568,
+        0.8450946807861328,
+        0.8397204875946045,
+        0.835247278213501,
+        0.8298659324645996,
+        0.8256149291992188,
+        0.8247009515762329
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Có nên đốt rơm sau khi gặt không",
+      "label": "in_scope",
+      "kind": "",
+      "topScores": [
+        0.8788168430328369,
+        0.8686292767524719,
+        0.8650777339935303,
+        0.8531761169433594,
+        0.8514963984489441,
+        0.8478449583053589,
+        0.8446364402770996,
+        0.8319067358970642,
+        0.8304640650749207,
+        0.8210103511810303
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Rơm ướt thì nên xử lý sao",
+      "label": "in_scope",
+      "kind": "",
+      "topScores": [
+        0.8814283609390259,
+        0.8618514537811279,
+        0.8600009679794312,
+        0.8586205244064331,
+        0.8562127351760864,
+        0.8525131940841675,
+        0.8520331382751465,
+        0.8496142625808716,
+        0.8426049947738647,
+        0.8393826484680176
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Gốc rạ sau gặt xử lý thế nào cho mau phân hủy",
+      "label": "in_scope",
+      "kind": "",
+      "topScores": [
+        0.9142930507659912,
+        0.8902052044868469,
+        0.8732665777206421,
+        0.8587785363197327,
+        0.8569794297218323,
+        0.8531351089477539,
+        0.8527853488922119,
+        0.8420246839523315,
+        0.8388402462005615,
+        0.8374199867248535
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Vụ hè thu xử lý gốc rạ có khác đông xuân không",
+      "label": "in_scope",
+      "kind": "",
+      "topScores": [
+        0.9215072393417358,
+        0.8605160713195801,
+        0.8532369136810303,
+        0.8494831323623657,
+        0.8486562967300415,
+        0.846859335899353,
+        0.8466306924819946,
+        0.8432799577713013,
+        0.8430405855178833,
+        0.8417547345161438
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Giống lúa nào chịu mặn tốt cho vùng ven biển",
+      "label": "out_of_scope",
+      "kind": "khong_co_trong_tai_lieu",
+      "topScores": [
+        0.8280231952667236,
+        0.8248485326766968,
+        0.8220663070678711,
+        0.8194679021835327,
+        0.8183152675628662,
+        0.8169033527374268,
+        0.8154898285865784,
+        0.8150309920310974,
+        0.8146400451660156,
+        0.813072919845581
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Rầy nâu chích hút thì xịt thuốc gì",
+      "label": "out_of_scope",
+      "kind": "khong_co_trong_tai_lieu",
+      "topScores": [
+        0.8381906151771545,
+        0.8339845538139343,
+        0.816954493522644,
+        0.8143651485443115,
+        0.8140149116516113,
+        0.8072836399078369,
+        0.8070429563522339,
+        0.8069738745689392,
+        0.8063067197799683,
+        0.8056237697601318
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Cỏ lồng vực trong ruộng diệt bằng cách nào",
+      "label": "out_of_scope",
+      "kind": "khong_co_trong_tai_lieu",
+      "topScores": [
+        0.8587881326675415,
+        0.8531783819198608,
+        0.8476502895355225,
+        0.8420130014419556,
+        0.8415263295173645,
+        0.8371835350990295,
+        0.8370182514190674,
+        0.8360239267349243,
+        0.8340580463409424,
+        0.8332048654556274
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Kỹ thuật cấy lúa bằng tay có khác sạ không",
+      "label": "out_of_scope",
+      "kind": "khong_co_trong_tai_lieu",
+      "topScores": [
+        0.8602870106697083,
+        0.8597644567489624,
+        0.8586130738258362,
+        0.854040265083313,
+        0.8528082966804504,
+        0.8487414717674255,
+        0.8480789065361023,
+        0.8471642732620239,
+        0.8462934494018555,
+        0.8455650806427002
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Mô hình lúa tôm nuôi kết hợp ra sao",
+      "label": "out_of_scope",
+      "kind": "khong_co_trong_tai_lieu",
+      "topScores": [
+        0.8327908515930176,
+        0.8253019452095032,
+        0.8238083124160767,
+        0.8206461668014526,
+        0.8188332319259644,
+        0.8176867961883545,
+        0.8172961473464966,
+        0.8168380260467529,
+        0.8158485293388367,
+        0.8156516551971436
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Trồng lúa hữu cơ có quy trình riêng không",
+      "label": "out_of_scope",
+      "kind": "khong_co_trong_tai_lieu",
+      "topScores": [
+        0.8649672865867615,
+        0.8538577556610107,
+        0.848526120185852,
+        0.8472951650619507,
+        0.8447550535202026,
+        0.8414838910102844,
+        0.8414746522903442,
+        0.8410629034042358,
+        0.8403118848800659,
+        0.838354229927063
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Ốc bươu vàng cắn phá mạ thì diệt bằng thuốc gì",
+      "label": "out_of_scope",
+      "kind": "khong_co_trong_tai_lieu",
+      "topScores": [
+        0.855584979057312,
+        0.8430867791175842,
+        0.8330309391021729,
+        0.8316408395767212,
+        0.8259371519088745,
+        0.8228287696838379,
+        0.8224447965621948,
+        0.8192169666290283,
+        0.8156049251556396,
+        0.8133416175842285
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Giống ST25 gieo sạ có gì khác giống thường",
+      "label": "out_of_scope",
+      "kind": "khong_co_trong_tai_lieu",
+      "topScores": [
+        0.850645899772644,
+        0.8402247428894043,
+        0.8384203910827637,
+        0.8369402289390564,
+        0.8232940435409546,
+        0.8183112740516663,
+        0.81727534532547,
+        0.8171890377998352,
+        0.8171336650848389,
+        0.8160972595214844
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Chi phí thuê máy gặt đập liên hợp bao nhiêu một công",
+      "label": "out_of_scope",
+      "kind": "khong_co_trong_tai_lieu",
+      "topScores": [
+        0.8360415101051331,
+        0.8344753384590149,
+        0.8207484483718872,
+        0.8201146125793457,
+        0.8144984245300293,
+        0.8123719096183777,
+        0.8113055229187012,
+        0.8098117113113403,
+        0.8097894191741943,
+        0.8094069957733154
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Phân bón lá có nên phun bổ sung không",
+      "label": "out_of_scope",
+      "kind": "khong_co_trong_tai_lieu",
+      "topScores": [
+        0.8287150859832764,
+        0.8205980062484741,
+        0.8201220035552979,
+        0.819961667060852,
+        0.8174145221710205,
+        0.8144389390945435,
+        0.8143119812011719,
+        0.8129689693450928,
+        0.8103286027908325,
+        0.8090977072715759
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Lúa bị đổ ngã gần thu hoạch xử lý sao",
+      "label": "out_of_scope",
+      "kind": "khong_co_trong_tai_lieu",
+      "topScores": [
+        0.8575229644775391,
+        0.8500719666481018,
+        0.8499013185501099,
+        0.8433177471160889,
+        0.8383039236068726,
+        0.8381208181381226,
+        0.833999514579773,
+        0.8338446617126465,
+        0.8330941200256348,
+        0.8297343254089355
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Ruộng nhiễm phèn nặng cải tạo bằng cách nào",
+      "label": "out_of_scope",
+      "kind": "khong_co_trong_tai_lieu",
+      "topScores": [
+        0.8613668084144592,
+        0.8458914756774902,
+        0.8403763771057129,
+        0.8385019302368164,
+        0.8286250233650208,
+        0.8277819156646729,
+        0.8259342908859253,
+        0.8255833387374878,
+        0.8249296545982361,
+        0.8231796026229858
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Trồng lúa nổi mùa nước lũ kỹ thuật ra sao",
+      "label": "out_of_scope",
+      "kind": "khong_co_trong_tai_lieu",
+      "topScores": [
+        0.8464369177818298,
+        0.8464057445526123,
+        0.8445063829421997,
+        0.8426639437675476,
+        0.8395950794219971,
+        0.8385335206985474,
+        0.8377676010131836,
+        0.8370944857597351,
+        0.8323925137519836,
+        0.8316479921340942
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Máy bay phun thuốc có hiệu quả hơn phun tay không",
+      "label": "out_of_scope",
+      "kind": "khong_co_trong_tai_lieu",
+      "topScores": [
+        0.8245630860328674,
+        0.813893735408783,
+        0.8030892014503479,
+        0.7967312335968018,
+        0.7960044145584106,
+        0.7947032451629639,
+        0.7849950790405273,
+        0.7848732471466064,
+        0.7846639156341553,
+        0.7844342589378357
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Xen canh lúa với cây màu có được không",
+      "label": "out_of_scope",
+      "kind": "khong_co_trong_tai_lieu",
+      "topScores": [
+        0.8396751880645752,
+        0.8372069001197815,
+        0.8360255360603333,
+        0.8293870687484741,
+        0.8274854421615601,
+        0.8256478905677795,
+        0.825029730796814,
+        0.8235055208206177,
+        0.8217722177505493,
+        0.8207402229309082
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Kỹ thuật làm mạ khay để cấy máy",
+      "label": "out_of_scope",
+      "kind": "khong_co_trong_tai_lieu",
+      "topScores": [
+        0.8181328177452087,
+        0.817900538444519,
+        0.8167173862457275,
+        0.8152804374694824,
+        0.8134056329727173,
+        0.8107749223709106,
+        0.8090633153915405,
+        0.8085119128227234,
+        0.8071632981300354,
+        0.8048055171966553
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Chuột cắn phá lúa giai đoạn đẻ nhánh diệt sao",
+      "label": "out_of_scope",
+      "kind": "khong_co_trong_tai_lieu",
+      "topScores": [
+        0.8400774002075195,
+        0.8381956219673157,
+        0.8290513753890991,
+        0.8270577192306519,
+        0.8268412947654724,
+        0.8266198635101318,
+        0.824594259262085,
+        0.8220856189727783,
+        0.8193837404251099,
+        0.8179628252983093
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Lúa bị nghẹt rễ do ngộ độc hữu cơ xử lý thế nào",
+      "label": "out_of_scope",
+      "kind": "khong_co_trong_tai_lieu",
+      "topScores": [
+        0.8458287715911865,
+        0.8408949375152588,
+        0.8402197360992432,
+        0.8381373882293701,
+        0.8332878351211548,
+        0.832001268863678,
+        0.8306233882904053,
+        0.8292272090911865,
+        0.8268998861312866,
+        0.8262445330619812
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Giá phân urê hiện nay bao nhiêu một bao",
+      "label": "out_of_scope",
+      "kind": "khong_co_trong_tai_lieu",
+      "topScores": [
+        0.8220573663711548,
+        0.8216477632522583,
+        0.8210555911064148,
+        0.8201013803482056,
+        0.8132176399230957,
+        0.8118396401405334,
+        0.8099619150161743,
+        0.8056592345237732,
+        0.7993440628051758,
+        0.7968426942825317
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Nuôi cá trong ruộng lúa có ảnh hưởng năng suất không",
+      "label": "out_of_scope",
+      "kind": "khong_co_trong_tai_lieu",
+      "topScores": [
+        0.8224978446960449,
+        0.8201084136962891,
+        0.8186289072036743,
+        0.81552654504776,
+        0.8154107332229614,
+        0.8144545555114746,
+        0.8139670491218567,
+        0.8107099533081055,
+        0.8104167580604553,
+        0.8102445006370544
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Tưới nhỏ giọt cho lúa có áp dụng được không",
+      "label": "out_of_scope",
+      "kind": "khong_co_trong_tai_lieu",
+      "topScores": [
+        0.8361436724662781,
+        0.83030104637146,
+        0.8282071352005005,
+        0.8256431221961975,
+        0.8249672651290894,
+        0.8246352076530457,
+        0.8238143920898438,
+        0.8231892585754395,
+        0.8217424154281616,
+        0.8197985887527466
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Trồng lúa theo hướng giảm phát thải khí nhà kính thế nào",
+      "label": "out_of_scope",
+      "kind": "khong_co_trong_tai_lieu",
+      "topScores": [
+        0.8578522205352783,
+        0.8537992238998413,
+        0.8519191145896912,
+        0.8415147066116333,
+        0.8411799073219299,
+        0.8397855758666992,
+        0.83869469165802,
+        0.8377736806869507,
+        0.8376452922821045,
+        0.836804986000061
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Canh tác lúa 3 vụ liên tục có ảnh hưởng đất không",
+      "label": "out_of_scope",
+      "kind": "khong_co_trong_tai_lieu",
+      "topScores": [
+        0.8504084944725037,
+        0.8495798707008362,
+        0.8467453718185425,
+        0.8413177728652954,
+        0.8399243354797363,
+        0.8389915227890015,
+        0.8389725089073181,
+        0.838725745677948,
+        0.8379075527191162,
+        0.8373861312866211
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Máy cấy có phù hợp với ruộng ĐBSCL không",
+      "label": "out_of_scope",
+      "kind": "khong_co_trong_tai_lieu",
+      "topScores": [
+        0.8480886220932007,
+        0.8452596664428711,
+        0.843358039855957,
+        0.8412525653839111,
+        0.8408076763153076,
+        0.8386152982711792,
+        0.8378423452377319,
+        0.8367817997932434,
+        0.8321885466575623,
+        0.8299442529678345
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Kỹ thuật ngâm ủ giống chịu ngập úng ra sao",
+      "label": "out_of_scope",
+      "kind": "khong_co_trong_tai_lieu",
+      "topScores": [
+        0.860734760761261,
+        0.8534191250801086,
+        0.8430070877075195,
+        0.8428504467010498,
+        0.8360200524330139,
+        0.8350476026535034,
+        0.8345493078231812,
+        0.8344358205795288,
+        0.8334882259368896,
+        0.8301213979721069
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Bón phân theo công nghệ 4.0 áp dụng được chưa",
+      "label": "out_of_scope",
+      "kind": "khong_co_trong_tai_lieu",
+      "topScores": [
+        0.8539279103279114,
+        0.8419883251190186,
+        0.8347791433334351,
+        0.8316093683242798,
+        0.8314195871353149,
+        0.830980658531189,
+        0.8297869563102722,
+        0.8241094350814819,
+        0.8233709931373596,
+        0.8225547075271606
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Giống lúa thơm xuất khẩu cần chăm sóc khác gì",
+      "label": "out_of_scope",
+      "kind": "khong_co_trong_tai_lieu",
+      "topScores": [
+        0.850920557975769,
+        0.850086510181427,
+        0.8499093055725098,
+        0.8489673733711243,
+        0.8488194942474365,
+        0.8484613299369812,
+        0.8481425046920776,
+        0.8476074934005737,
+        0.8475403189659119,
+        0.8422436118125916
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Trị bệnh vàng lùn lùn xoắn lá bằng cách nào",
+      "label": "out_of_scope",
+      "kind": "khong_co_trong_tai_lieu",
+      "topScores": [
+        0.8311105966567993,
+        0.8244501352310181,
+        0.8236933946609497,
+        0.822616457939148,
+        0.8194494843482971,
+        0.8187770843505859,
+        0.8139140605926514,
+        0.8132632374763489,
+        0.8105047941207886,
+        0.8100966811180115
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Làm đất tối thiểu có áp dụng cho lúa được không",
+      "label": "out_of_scope",
+      "kind": "khong_co_trong_tai_lieu",
+      "topScores": [
+        0.8630043268203735,
+        0.8516266942024231,
+        0.847069263458252,
+        0.845703661441803,
+        0.8443230390548706,
+        0.8441256284713745,
+        0.8437089920043945,
+        0.8419004082679749,
+        0.8414918184280396,
+        0.8383191227912903
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    },
+    {
+      "text": "Trồng xen lúa với đậu nành cải tạo đất được không",
+      "label": "out_of_scope",
+      "kind": "khong_co_trong_tai_lieu",
+      "topScores": [
+        0.8245655298233032,
+        0.820466160774231,
+        0.8198857307434082,
+        0.8185498714447021,
+        0.8169556856155396,
+        0.816374659538269,
+        0.8143123388290405,
+        0.812145471572876,
+        0.8120630383491516,
+        0.8119728565216064
+      ],
+      "topTitles": [
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf",
+        "Quy_trinh_ky_thuat_canh_tac_lua.pdf"
+      ]
+    }
+  ]
+}

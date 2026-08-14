@@ -1,0 +1,1017 @@
+[
+  {
+    "label": "dao-on-la",
+    "cau": "Lúa nhà tôi bị ở lá, vết bệnh ban đầu rất nhỏ; lớn dần thành hình thoi; nặng thì liên kết làm toàn lá cháy, màu thì giữa vết bệnh hoại tử khô xám, nhiều vết liên kết với nhau.",
+    "slotDai": {
+      "viTri": [
+        "Lá"
+      ],
+      "hinhDang": [
+        "ban đầu rất nhỏ; lớn dần thành hình thoi; nặng thì liên kết làm toàn lá cháy"
+      ],
+      "mauSac": [
+        "giữa vết bệnh hoại tử khô xám"
+      ],
+      "phanBo": [
+        "nhiều vết liên kết với nhau"
+      ]
+    },
+    "slotNgan": {
+      "viTri": [
+        "trên lá"
+      ],
+      "hinhDang": [
+        "ban đầu rất nhỏ; lớn dần thành hình thoi"
+      ],
+      "mauSac": [
+        "giữa vết bệnh hoại tử khô xám"
+      ],
+      "phanBo": [
+        "nhiều vết liên kết với nhau"
+      ]
+    },
+    "soChieuDai": 4,
+    "soChieuNgan": 4,
+    "kyTuDai": 134,
+    "kyTuNgan": 103,
+    "daiTop1": "dao-on-la",
+    "daiS1": 0.8633379638195038,
+    "daiGap": 0.01199100911617279,
+    "nganTop1": "dao-on-la",
+    "nganS1": 0.8806138038635254,
+    "nganGap": 0.024165689945220947,
+    "intent": "trieu_chung"
+  },
+  {
+    "label": "dao-on-co-bong",
+    "cau": "Lúa nhà tôi bị ở cổ bông, vết bệnh cổ bông bị thắt lại cản trở vận chuyển dinh dưỡng; bông lúa bị lép trắng toàn bộ hoặc từng phần, màu thì cổ bông chuyển màu nâu hoặc đen, tập trung ở cổ bông, lan rộng làm bông lép trắng toàn bộ hoặc từng phần.",
+    "slotDai": {
+      "viTri": [
+        "Cổ bông"
+      ],
+      "hinhDang": [
+        "cổ bông bị thắt lại cản trở vận chuyển dinh dưỡng; bông lúa bị lép trắng toàn bộ hoặc từng phần"
+      ],
+      "mauSac": [
+        "cổ bông chuyển màu nâu hoặc đen"
+      ],
+      "phanBo": [
+        "tập trung ở cổ bông, lan rộng làm bông lép trắng toàn bộ hoặc từng phần"
+      ]
+    },
+    "slotNgan": {
+      "viTri": [
+        "cổ bông"
+      ],
+      "hinhDang": [
+        "vết bệnh bị thắt lại"
+      ],
+      "mauSac": [
+        "cổ bông chuyển màu nâu hoặc đen"
+      ],
+      "phanBo": [
+        "tập trung ở cổ bông"
+      ]
+    },
+    "soChieuDai": 4,
+    "soChieuNgan": 4,
+    "kyTuDai": 204,
+    "kyTuNgan": 77,
+    "daiTop1": "dao-on-co-bong",
+    "daiS1": 0.8795598745346069,
+    "daiGap": 0.03916531801223755,
+    "nganTop1": "dao-on-co-bong",
+    "nganS1": 0.8863791972398758,
+    "nganGap": 0.04692967236042023,
+    "intent": "trieu_chung"
+  },
+  {
+    "label": "bac-la-chay-bia-la",
+    "cau": "Lúa nhà tôi bị ở bìa lá; chóp lá; lan vào trong phiến lá, vết bệnh chóp lá vàng và hóp lại như mo cau; vết bệnh lan theo đường gợn sóng, màu thì chóp lá chuyển vàng trước; phần lá bệnh chuyển màu xanh tái vàng lục; ranh giới là đường gợn sóng màu vàng hoặc viền nâu đứt quãng; mô lá chết thì lá bạc khô xơ xác; ẩm độ cao thì lá khô trắng, bắt đầu từ bìa hoặc chóp lá lan dần vào trong theo đường gợn sóng; ranh giới giữa phần bệnh và chưa bệnh rõ ràng.",
+    "slotDai": {
+      "viTri": [
+        "bìa lá; chóp lá; lan vào trong phiến lá"
+      ],
+      "hinhDang": [
+        "chóp lá vàng và hóp lại như mo cau; vết bệnh lan theo đường gợn sóng"
+      ],
+      "mauSac": [
+        "chóp lá chuyển vàng trước; phần lá bệnh chuyển màu xanh tái vàng lục; ranh giới là đường gợn sóng màu vàng hoặc viền nâu đứt quãng; mô lá chết thì lá bạc khô xơ xác; ẩm độ cao thì lá khô trắng"
+      ],
+      "phanBo": [
+        "bắt đầu từ bìa hoặc chóp lá lan dần vào trong theo đường gợn sóng; ranh giới giữa phần bệnh và chưa bệnh rõ ràng"
+      ]
+    },
+    "slotNgan": {
+      "viTri": [
+        "bìa lá, chóp lá, lan vào trong phiến lá"
+      ],
+      "hinhDang": [
+        "chóp lá vàng và hóp lại như mo cau, lan theo đường gợn sóng"
+      ],
+      "mauSac": [
+        "chóp lá chuyển vàng, phần lá bệnh chuyển màu xanh tái vàng lục, ranh giới đường gợn sóng màu vàng hoặc viền nâu đứt quãng, lá bạc khô xơ xác, khô trắng"
+      ],
+      "phanBo": [
+        "bắt đầu từ bìa hoặc chóp lá lan dần vào trong theo đường gợn sóng"
+      ]
+    },
+    "soChieuDai": 4,
+    "soChieuNgan": 4,
+    "kyTuDai": 411,
+    "kyTuNgan": 314,
+    "daiTop1": "bac-la-chay-bia-la",
+    "daiS1": 0.8791812360286713,
+    "daiGap": 0.022789672017097473,
+    "nganTop1": "bac-la-chay-bia-la",
+    "nganS1": 0.8740801513195038,
+    "nganGap": 0.02413952350616455,
+    "intent": "trieu_chung"
+  },
+  {
+    "label": "lem-lep-hat",
+    "cau": "Lúa nhà tôi bị ở hạt lúa, vết bệnh hạt bị lép lửng, màu thì hạt đổi màu, hạt bị lép lửng xuất hiện rải rác trên bông, không tập trung thành cụm rõ rệt.",
+    "slotDai": {
+      "viTri": [
+        "Hạt lúa"
+      ],
+      "hinhDang": [
+        "hạt bị lép lửng"
+      ],
+      "mauSac": [
+        "hạt đổi màu"
+      ],
+      "phanBo": [
+        "hạt bị lép lửng xuất hiện rải rác trên bông, không tập trung thành cụm rõ rệt"
+      ]
+    },
+    "slotNgan": {
+      "viTri": [
+        "hạt lúa"
+      ],
+      "hinhDang": [
+        "hạt bị lép lửng"
+      ],
+      "mauSac": [
+        "hạt đổi màu"
+      ],
+      "phanBo": [
+        "rải rác trên bông, không tập trung thành cụm rõ rệt"
+      ]
+    },
+    "soChieuDai": 4,
+    "soChieuNgan": 4,
+    "kyTuDai": 110,
+    "kyTuNgan": 84,
+    "daiTop1": "lem-lep-hat",
+    "daiS1": 0.8528476059436798,
+    "daiGap": 0.016589999198913574,
+    "nganTop1": "lem-lep-hat",
+    "nganS1": 0.8517902791500092,
+    "nganGap": 0.010745733976364136,
+    "intent": "trieu_chung"
+  },
+  {
+    "label": "dom-nau",
+    "cau": "Lúa nhà tôi bị ở lá, vết bệnh ban đầu chấm nhỏ; giống kháng bệnh đốm hẹp ngắn kích thước 2-10 x 1mm; giống nhiễm bệnh đốm dài và rộng hơn, màu thì ban đầu chấm nhỏ màu nâu nhạt; sau phát triển thành vết bệnh màu nâu đậm hơn; giống kháng bệnh đốm màu nâu đậm; giống nhiễm bệnh đốm màu nâu nhạt hơn ở giữa có màu sáng; tổng thể màu nâu đỏ ở mép lá nhạt hơn; ruộng nhiễm nặng màu đỏ rực, ruộng bị nhiễm nặng có màu đỏ rực do mật độ vết bệnh dày.",
+    "slotDai": {
+      "viTri": [
+        "Lá"
+      ],
+      "hinhDang": [
+        "ban đầu chấm nhỏ; giống kháng bệnh đốm hẹp ngắn kích thước 2-10 x 1mm; giống nhiễm bệnh đốm dài và rộng hơn"
+      ],
+      "mauSac": [
+        "ban đầu chấm nhỏ màu nâu nhạt; sau phát triển thành vết bệnh màu nâu đậm hơn; giống kháng bệnh đốm màu nâu đậm; giống nhiễm bệnh đốm màu nâu nhạt hơn ở giữa có màu sáng; tổng thể màu nâu đỏ ở mép lá nhạt hơn; ruộng nhiễm nặng màu đỏ rực"
+      ],
+      "phanBo": [
+        "ruộng bị nhiễm nặng có màu đỏ rực do mật độ vết bệnh dày"
+      ]
+    },
+    "slotNgan": {
+      "viTri": [
+        "trên lá"
+      ],
+      "hinhDang": [
+        "vết bệnh ban đầu chấm nhỏ, đốm dài"
+      ],
+      "mauSac": [
+        "ban đầu chấm nhỏ màu nâu nhạt, sau phát triển thành vết bệnh màu nâu đậm, ở giữa có màu sáng, nâu đỏ ở mép lá"
+      ]
+    },
+    "soChieuDai": 4,
+    "soChieuNgan": 3,
+    "kyTuDai": 401,
+    "kyTuNgan": 150,
+    "daiTop1": "dom-nau",
+    "daiS1": 0.8620953410863876,
+    "daiGap": 0.009942367672920227,
+    "nganTop1": "dom-nau",
+    "nganS1": 0.8897329370180765,
+    "nganGap": 0.013424098491668701,
+    "intent": "trieu_chung"
+  },
+  {
+    "label": "unknown",
+    "cau": "Lúa nhà tôi bị ở bẹ lá ngang mực nước ruộng, vết bệnh vết bệnh ban đầu hình bầu dục nhỏ; kích thước không đồng đều; khi nặng nhiều vết liên kết tạo dạng vằn vện làm bẹ và phiến lá cháy khô; có sợi nấm trắng trên bề mặt khi ẩm ướt, màu thì ban đầu xanh xám nhạt; vết điển hình tâm xám viền nâu; hạch nấm trắng khi non chuyển nâu khi già, xuất hiện từng ổ rồi lan rộng cả ruộng; giai đoạn đầu lây ngang sang chồi lân cận, về sau lây dọc lên các lá trên và lá đòng.",
+    "slotDai": {
+      "viTri": [
+        "Bẹ lá ngang mực nước ruộng"
+      ],
+      "hinhDang": [
+        "vết bệnh ban đầu hình bầu dục nhỏ; kích thước không đồng đều; khi nặng nhiều vết liên kết tạo dạng vằn vện làm bẹ và phiến lá cháy khô; có sợi nấm trắng trên bề mặt khi ẩm ướt"
+      ],
+      "mauSac": [
+        "ban đầu xanh xám nhạt; vết điển hình tâm xám viền nâu; hạch nấm trắng khi non chuyển nâu khi già"
+      ],
+      "phanBo": [
+        "xuất hiện từng ổ rồi lan rộng cả ruộng; giai đoạn đầu lây ngang sang chồi lân cận, về sau lây dọc lên các lá trên và lá đòng"
+      ]
+    },
+    "slotNgan": {
+      "viTri": [
+        "bẹ lá ngang mực nước ruộng"
+      ],
+      "hinhDang": [
+        "hình bầu dục nhỏ, liên kết tạo dạng vằn vện"
+      ],
+      "mauSac": [
+        "ban đầu xanh xám nhạt, tâm xám viền nâu"
+      ],
+      "phanBo": [
+        "xuất hiện từng ổ rồi lan rộng cả ruộng"
+      ]
+    },
+    "soChieuDai": 4,
+    "soChieuNgan": 4,
+    "kyTuDai": 421,
+    "kyTuNgan": 146,
+    "daiTop1": "dao-on-la",
+    "daiS1": 0.868798017501831,
+    "daiGap": 0.0006187856197357178,
+    "nganTop1": "dao-on-la",
+    "nganS1": 0.8749398589134216,
+    "nganGap": 0.01641443371772766,
+    "intent": "trieu_chung"
+  },
+  {
+    "label": "dao-on-la",
+    "cau": "Lúa nhà tôi bị ở lá, vết bệnh nhỏ như đầu mũi kim; lan rộng thành hình thoi; nếu nặng lá cháy khô cây lúa lụi xuống, màu thì ban đầu xám xanh giống bị nước sôi; sau chuyển nâu; xung quanh nâu đậm giữa xám trắng, nhiều vết liên kết lại khi nặng.",
+    "slotDai": {
+      "viTri": [
+        "Lá"
+      ],
+      "hinhDang": [
+        "nhỏ như đầu mũi kim; lan rộng thành hình thoi; nếu nặng lá cháy khô cây lúa lụi xuống"
+      ],
+      "mauSac": [
+        "ban đầu xám xanh giống bị nước sôi; sau chuyển nâu; xung quanh nâu đậm giữa xám trắng"
+      ],
+      "phanBo": [
+        "nhiều vết liên kết lại khi nặng"
+      ]
+    },
+    "slotNgan": {
+      "viTri": [
+        "trên lá"
+      ],
+      "hinhDang": [
+        "nhỏ như đầu mũi kim, lan rộng thành hình thoi"
+      ],
+      "mauSac": [
+        "ban đầu xám xanh giống bị nước sôi, sau chuyển nâu, xung quanh nâu đậm giữa xám trắng"
+      ],
+      "phanBo": [
+        "nhiều vết liên kết lại khi nặng"
+      ]
+    },
+    "soChieuDai": 4,
+    "soChieuNgan": 4,
+    "kyTuDai": 203,
+    "kyTuNgan": 168,
+    "daiTop1": "dao-on-la",
+    "daiS1": 0.8695918172597885,
+    "daiGap": 0.021073728799819946,
+    "nganTop1": "dao-on-la",
+    "nganS1": 0.8892093300819397,
+    "nganGap": 0.0262211412191391,
+    "intent": "trieu_chung"
+  },
+  {
+    "label": "dao-on-co-bong",
+    "cau": "Lúa nhà tôi bị ở cổ bông; cổ gié, vết bệnh vết bệnh thối tóp lại; làm toàn bộ bông hoặc từng gié bị lép; nếu xuất hiện sớm toàn bộ bông hoặc từng gié lép trắng, màu thì vết bệnh màu nâu, toàn bộ bông hoặc từng gié tùy thời điểm xuất hiện.",
+    "slotDai": {
+      "viTri": [
+        "Cổ bông; cổ gié"
+      ],
+      "hinhDang": [
+        "vết bệnh thối tóp lại; làm toàn bộ bông hoặc từng gié bị lép; nếu xuất hiện sớm toàn bộ bông hoặc từng gié lép trắng"
+      ],
+      "mauSac": [
+        "vết bệnh màu nâu"
+      ],
+      "phanBo": [
+        "toàn bộ bông hoặc từng gié tùy thời điểm xuất hiện"
+      ]
+    },
+    "slotNgan": {
+      "viTri": [
+        "cổ bông, cổ gié"
+      ],
+      "hinhDang": [
+        "thối tóp lại"
+      ],
+      "mauSac": [
+        "màu nâu"
+      ]
+    },
+    "soChieuDai": 4,
+    "soChieuNgan": 3,
+    "kyTuDai": 197,
+    "kyTuNgan": 34,
+    "daiTop1": "dao-on-co-bong",
+    "daiS1": 0.8729130327701569,
+    "daiGap": 0.022488683462142944,
+    "nganTop1": "dao-on-co-bong",
+    "nganS1": 0.842056155204773,
+    "nganGap": 0.013169924418131473,
+    "intent": "trieu_chung"
+  },
+  {
+    "label": "bac-la-chay-bia-la",
+    "cau": "Lúa nhà tôi bị ở mép lá chạy từ chóp lá xuống; đặc biệt nghiêm trọng trên lá đòng, vết bệnh giọt keo vi khuẩn nhỏ như trứng cá; vết bệnh chạy dọc theo mép lá, màu thì giọt keo vi khuẩn khô đọng ở mép lá màu vàng, xuất hiện ở mép lá chạy dọc từ chóp lá xuống.",
+    "slotDai": {
+      "viTri": [
+        "mép lá chạy từ chóp lá xuống; đặc biệt nghiêm trọng trên lá đòng"
+      ],
+      "hinhDang": [
+        "giọt keo vi khuẩn nhỏ như trứng cá; vết bệnh chạy dọc theo mép lá"
+      ],
+      "mauSac": [
+        "giọt keo vi khuẩn khô đọng ở mép lá màu vàng"
+      ],
+      "phanBo": [
+        "xuất hiện ở mép lá chạy dọc từ chóp lá xuống"
+      ]
+    },
+    "slotNgan": {
+      "viTri": [
+        "mép lá chạy từ chóp lá xuống"
+      ],
+      "hinhDang": [
+        "giọt keo vi khuẩn nhỏ như trứng cá"
+      ],
+      "mauSac": [
+        "giọt keo vi khuẩn khô đọng ở mép lá màu vàng"
+      ]
+    },
+    "soChieuDai": 4,
+    "soChieuNgan": 3,
+    "kyTuDai": 217,
+    "kyTuNgan": 106,
+    "daiTop1": "bac-la-chay-bia-la",
+    "daiS1": 0.871709942817688,
+    "daiGap": 0.02993592619895935,
+    "nganTop1": "bac-la-chay-bia-la",
+    "nganS1": 0.8396409749984741,
+    "nganGap": 0.0030275781949361535,
+    "intent": "trieu_chung"
+  },
+  {
+    "label": "lem-lep-hat",
+    "cau": "Lúa nhà tôi bị ở hạt lúa trên bông; gốc vỏ trấu là nơi vết bệnh đầu tiên xuất hiện; vỏ trấu, vết bệnh hạt teo lại; vết bệnh lớn dần hướng lên từ gốc vỏ trấu; vỏ trấu bắt đầu héo; hạt bất thụ hoặc lem lép hạt, màu thì hạt nhiễm bệnh teo lại màu xanh nhạt; hạt xâm nhiễm trễ hơn màu vàng bẩn tới nâu rất khô; vết bệnh đầu tiên màu nâu đến nâu đen ở gốc vỏ trấu; hạt bất thụ lem lép màu nâu đen ở gốc, các hạt lúa trên bông bị xâm nhiễm phân bố không đồng dạng; nhiễm nặng có thể tới 50% số hạt trên cây.",
+    "slotDai": {
+      "viTri": [
+        "hạt lúa trên bông; gốc vỏ trấu là nơi vết bệnh đầu tiên xuất hiện; vỏ trấu"
+      ],
+      "hinhDang": [
+        "hạt teo lại; vết bệnh lớn dần hướng lên từ gốc vỏ trấu; vỏ trấu bắt đầu héo; hạt bất thụ hoặc lem lép hạt"
+      ],
+      "mauSac": [
+        "hạt nhiễm bệnh teo lại màu xanh nhạt; hạt xâm nhiễm trễ hơn màu vàng bẩn tới nâu rất khô; vết bệnh đầu tiên màu nâu đến nâu đen ở gốc vỏ trấu; hạt bất thụ lem lép màu nâu đen ở gốc"
+      ],
+      "phanBo": [
+        "các hạt lúa trên bông bị xâm nhiễm phân bố không đồng dạng; nhiễm nặng có thể tới 50% số hạt trên cây"
+      ]
+    },
+    "slotNgan": {
+      "viTri": [
+        "trên hạt lúa trên bông, tại gốc vỏ trấu"
+      ],
+      "hinhDang": [
+        "vết bệnh làm hạt teo lại, vết bệnh lớn dần hướng lên từ gốc vỏ trấu"
+      ],
+      "mauSac": [
+        "hạt màu xanh nhạt, sau chuyển màu vàng bẩn tới nâu, vết bệnh ở gốc vỏ trấu màu nâu đến nâu đen"
+      ],
+      "phanBo": [
+        "các hạt lúa trên bông bị xâm nhiễm phân bố không đồng dạng"
+      ]
+    },
+    "soChieuDai": 4,
+    "soChieuNgan": 4,
+    "kyTuDai": 460,
+    "kyTuNgan": 258,
+    "daiTop1": "lem-lep-hat",
+    "daiS1": 0.877295196056366,
+    "daiGap": 0.017174139618873596,
+    "nganTop1": "lem-lep-hat",
+    "nganS1": 0.8860118240118027,
+    "nganGap": 0.013623327016830444,
+    "intent": "trieu_chung"
+  },
+  {
+    "label": "dom-nau",
+    "cau": "Lúa nhà tôi bị ở lá, vết bệnh hình tròn như hạt mẻ; vết bệnh điển hình hình bầu dục, màu thì màu nâu đậm hay nâu tím giống hạt mẻ; vết bệnh điển hình màu nâu với tâm xám hay hơi trắng; nhiều vết bệnh làm lá bị vàng úa, nhiều vết bệnh làm lá bị vàng úa.",
+    "slotDai": {
+      "viTri": [
+        "Lá"
+      ],
+      "hinhDang": [
+        "hình tròn như hạt mẻ; vết bệnh điển hình hình bầu dục"
+      ],
+      "mauSac": [
+        "màu nâu đậm hay nâu tím giống hạt mẻ; vết bệnh điển hình màu nâu với tâm xám hay hơi trắng; nhiều vết bệnh làm lá bị vàng úa"
+      ],
+      "phanBo": [
+        "nhiều vết bệnh làm lá bị vàng úa"
+      ]
+    },
+    "slotNgan": {
+      "viTri": [
+        "trên lá"
+      ],
+      "hinhDang": [
+        "hình tròn như hạt vừng, hình bầu dục"
+      ],
+      "mauSac": [
+        "nâu đậm hay nâu tím, màu nâu với tâm xám hay hơi trắng"
+      ]
+    },
+    "soChieuDai": 4,
+    "soChieuNgan": 3,
+    "kyTuDai": 211,
+    "kyTuNgan": 97,
+    "daiTop1": "dom-nau",
+    "daiS1": 0.8668499439954758,
+    "daiGap": 0.00973367691040039,
+    "nganTop1": "dom-nau",
+    "nganS1": 0.8774590889612833,
+    "nganGap": 0.004307448863983154,
+    "intent": "trieu_chung"
+  },
+  {
+    "label": "unknown",
+    "cau": "Lúa nhà tôi bị ở cổ bông, vết bệnh vết bệnh kéo dài bao quanh cổ bông; hai đầu vết bệnh loang xám; phần giữa màu lục sẫm co tóp lại; trên vết bệnh có hạch nấm hình tròn dẹt nằm rải rác, màu thì hai đầu xám loang ra; giữa màu lục sẫm; hạch nấm màu nâu, phát sinh từng ổ ở cổ bông rồi lan rộng; hạch nấm dễ rơi ra và nổi trên mặt nước ruộng.",
+    "slotDai": {
+      "viTri": [
+        "Cổ bông"
+      ],
+      "hinhDang": [
+        "vết bệnh kéo dài bao quanh cổ bông; hai đầu vết bệnh loang xám; phần giữa màu lục sẫm co tóp lại; trên vết bệnh có hạch nấm hình tròn dẹt nằm rải rác"
+      ],
+      "mauSac": [
+        "hai đầu xám loang ra; giữa màu lục sẫm; hạch nấm màu nâu"
+      ],
+      "phanBo": [
+        "phát sinh từng ổ ở cổ bông rồi lan rộng; hạch nấm dễ rơi ra và nổi trên mặt nước ruộng"
+      ]
+    },
+    "slotNgan": {
+      "viTri": [
+        "cổ bông"
+      ],
+      "hinhDang": [
+        "kéo dài bao quanh cổ bông",
+        "hình tròn dẹt"
+      ],
+      "mauSac": [
+        "hai đầu loang xám",
+        "giữa màu lục sẫm",
+        "hạch nấm màu nâu"
+      ],
+      "phanBo": [
+        "phát sinh từng ổ ở cổ bông rồi lan rộng",
+        "nằm rải rác"
+      ]
+    },
+    "soChieuDai": 4,
+    "soChieuNgan": 4,
+    "kyTuDai": 298,
+    "kyTuNgan": 148,
+    "daiTop1": "dao-on-co-bong",
+    "daiS1": 0.871290534734726,
+    "daiGap": 0.02285657823085785,
+    "nganTop1": "dao-on-co-bong",
+    "nganS1": 0.8767070174217224,
+    "nganGap": 0.02627164125442505,
+    "intent": "trieu_chung"
+  },
+  {
+    "label": "dao-on-la",
+    "cau": "Lúa nhà tôi bị ở lá; đốt thân; cổ bông; gié; hạt lúa, vết bệnh hình thoi đốm to hai đầu nhọn; giống nhiễm vết to liên kết thành mảng cháy khô; giống kháng vết rất nhỏ bằng đầu kim, màu thì tâm màu xám trắng; giống kháng bệnh vết màu nâu, liên kết với nhau trên giống nhiễm.",
+    "slotDai": {
+      "viTri": [
+        "Lá; đốt thân; cổ bông; gié; hạt lúa"
+      ],
+      "hinhDang": [
+        "hình thoi đốm to hai đầu nhọn; giống nhiễm vết to liên kết thành mảng cháy khô; giống kháng vết rất nhỏ bằng đầu kim"
+      ],
+      "mauSac": [
+        "tâm màu xám trắng; giống kháng bệnh vết màu nâu"
+      ],
+      "phanBo": [
+        "liên kết với nhau trên giống nhiễm"
+      ]
+    },
+    "slotNgan": {
+      "viTri": [
+        "lá; đốt thân; cổ bông; gié; hạt lúa"
+      ],
+      "hinhDang": [
+        "hình thoi đốm to hai đầu nhọn; vết rất nhỏ bằng đầu kim"
+      ],
+      "mauSac": [
+        "tâm màu xám trắng; màu nâu"
+      ],
+      "phanBo": [
+        "liên kết thành mảng cháy khô; liên kết với nhau"
+      ]
+    },
+    "soChieuDai": 4,
+    "soChieuNgan": 4,
+    "kyTuDai": 232,
+    "kyTuNgan": 163,
+    "daiTop1": "dao-on-la",
+    "daiS1": 0.8583123087882996,
+    "daiGap": 0.0023019015789031982,
+    "nganTop1": "dao-on-la",
+    "nganS1": 0.8714338690042496,
+    "nganGap": 0.015935242176055908,
+    "intent": "trieu_chung"
+  },
+  {
+    "label": "dao-on-co-bong",
+    "cau": "Lúa nhà tôi bị ở cổ bông; cổ gié, vết bệnh ban đầu vết bệnh không rõ hình dạng, sau lan rộng làm cổ bông và cổ gié bị teo tóp, màu thì ban đầu màu xám xanh; sau chuyển sang nâu, vết bệnh xuất hiện ở cổ bông và cổ gié, có thể lan rộng làm gãy gục khi nặng.",
+    "slotDai": {
+      "viTri": [
+        "Cổ bông; cổ gié"
+      ],
+      "hinhDang": [
+        "ban đầu vết bệnh không rõ hình dạng, sau lan rộng làm cổ bông và cổ gié bị teo tóp"
+      ],
+      "mauSac": [
+        "ban đầu màu xám xanh; sau chuyển sang nâu"
+      ],
+      "phanBo": [
+        "vết bệnh xuất hiện ở cổ bông và cổ gié, có thể lan rộng làm gãy gục khi nặng"
+      ]
+    },
+    "slotNgan": {
+      "viTri": [
+        "cổ bông, cổ gié"
+      ],
+      "hinhDang": [
+        "vết bệnh không rõ hình dạng, sau lan rộng"
+      ],
+      "mauSac": [
+        "ban đầu màu xám xanh, sau chuyển sang nâu"
+      ]
+    },
+    "soChieuDai": 4,
+    "soChieuNgan": 3,
+    "kyTuDai": 214,
+    "kyTuNgan": 97,
+    "daiTop1": "dao-on-co-bong",
+    "daiS1": 0.8878379166126251,
+    "daiGap": 0.02495482563972473,
+    "nganTop1": "dao-on-co-bong",
+    "nganS1": 0.8781205614407858,
+    "nganGap": 0.013918101787567139,
+    "intent": "trieu_chung"
+  },
+  {
+    "label": "bac-la-chay-bia-la",
+    "cau": "Lúa nhà tôi bị ở hai bên mép lá lan dần xuống gân chính, vết bệnh vết cháy chạy dọc theo hai bên mép lá, màu thì màu xám hoặc vàng nâu; nâu đỏ, chạy dọc hai bên mép lá lan dần xuống dưới và vào gân chính của lá.",
+    "slotDai": {
+      "viTri": [
+        "hai bên mép lá lan dần xuống gân chính"
+      ],
+      "hinhDang": [
+        "vết cháy chạy dọc theo hai bên mép lá"
+      ],
+      "mauSac": [
+        "màu xám hoặc vàng nâu; nâu đỏ"
+      ],
+      "phanBo": [
+        "chạy dọc hai bên mép lá lan dần xuống dưới và vào gân chính của lá"
+      ]
+    },
+    "slotNgan": {
+      "viTri": [
+        "hai bên mép lá lan dần xuống gân chính, chạy dọc hai bên mép lá lan dần xuống dưới và vào gân chính của lá"
+      ],
+      "hinhDang": [
+        "vết cháy chạy dọc"
+      ],
+      "mauSac": [
+        "màu xám hoặc vàng nâu; nâu đỏ"
+      ]
+    },
+    "soChieuDai": 4,
+    "soChieuNgan": 3,
+    "kyTuDai": 170,
+    "kyTuNgan": 152,
+    "daiTop1": "bac-la-chay-bia-la",
+    "daiS1": 0.8875652998685837,
+    "daiGap": 0.026749446988105774,
+    "nganTop1": "bac-la-chay-bia-la",
+    "nganS1": 0.8797971407572428,
+    "nganGap": 0.02137913306554151,
+    "intent": "trieu_chung"
+  },
+  {
+    "label": "lem-lep-hat",
+    "cau": "Lúa nhà tôi bị ở vỏ hạt và gạo bên trong hạt, vết bệnh hạt lửng hoặc lép bên trong ít hoặc rất ít gạo nghiêm trọng hơn là hoàn toàn không có gạo; cả bông lép trắng sau khi trổ nếu ảnh hưởng ở giai đoạn ngòi viết, màu thì vỏ hạt và gạo bị đổi màu tùy tác nhân; hạt tối màu hoặc nâu đen do nấm khuẩn tấn công trực tiếp, một phần hoặc cả bông lúa có thể thoái hóa không hình thành dạng hạt hoàn chỉnh.",
+    "slotDai": {
+      "viTri": [
+        "vỏ hạt và gạo bên trong hạt"
+      ],
+      "hinhDang": [
+        "hạt lửng hoặc lép bên trong ít hoặc rất ít gạo nghiêm trọng hơn là hoàn toàn không có gạo; cả bông lép trắng sau khi trổ nếu ảnh hưởng ở giai đoạn ngòi viết"
+      ],
+      "mauSac": [
+        "vỏ hạt và gạo bị đổi màu tùy tác nhân; hạt tối màu hoặc nâu đen do nấm khuẩn tấn công trực tiếp"
+      ],
+      "phanBo": [
+        "một phần hoặc cả bông lúa có thể thoái hóa không hình thành dạng hạt hoàn chỉnh"
+      ]
+    },
+    "slotNgan": {
+      "viTri": [
+        "vỏ hạt và gạo bên trong hạt"
+      ],
+      "hinhDang": [
+        "hạt lửng hoặc lép bên trong ít hoặc rất ít gạo nghiêm trọng hơn là hoàn toàn không có gạo, hạt thoái hóa không hình thành dạng hạt hoàn chỉnh"
+      ],
+      "mauSac": [
+        "tối màu hoặc nâu đen"
+      ],
+      "phanBo": [
+        "một phần hoặc cả bông lúa"
+      ]
+    },
+    "soChieuDai": 4,
+    "soChieuNgan": 4,
+    "kyTuDai": 357,
+    "kyTuNgan": 213,
+    "daiTop1": "lem-lep-hat",
+    "daiS1": 0.8726805150508881,
+    "daiGap": 0.03256772458553314,
+    "nganTop1": "lem-lep-hat",
+    "nganS1": 0.8708791434764862,
+    "nganGap": 0.025473609566688538,
+    "intent": "trieu_chung"
+  },
+  {
+    "label": "dom-nau",
+    "cau": "Lúa nhà tôi bị ở lá đặc biệt ba lá đòng, vết bệnh ban đầu chấm rất nhỏ; sau lan rộng thành vết đốm tròn hoặc bầu dục có đường viền sẫm màu; nếu nặng lan ra toàn bộ phiến lá cháy khô như bị đốt, màu thì ban đầu chấm nâu nhạt rất nhỏ; vết đốm có đường viền sẫm màu; nếu không xử lý lá cháy khô, vết đốm xuất hiện tập trung ở ba lá đòng, lan rộng ra toàn bộ phiến lá khi nặng.",
+    "slotDai": {
+      "viTri": [
+        "Lá đặc biệt ba lá đòng"
+      ],
+      "hinhDang": [
+        "ban đầu chấm rất nhỏ; sau lan rộng thành vết đốm tròn hoặc bầu dục có đường viền sẫm màu; nếu nặng lan ra toàn bộ phiến lá cháy khô như bị đốt"
+      ],
+      "mauSac": [
+        "ban đầu chấm nâu nhạt rất nhỏ; vết đốm có đường viền sẫm màu; nếu không xử lý lá cháy khô"
+      ],
+      "phanBo": [
+        "vết đốm xuất hiện tập trung ở ba lá đòng, lan rộng ra toàn bộ phiến lá khi nặng"
+      ]
+    },
+    "slotNgan": {
+      "viTri": [
+        "ba lá đòng, toàn bộ phiến lá"
+      ],
+      "hinhDang": [
+        "chấm rất nhỏ, lan rộng thành vết đốm tròn hoặc bầu dục"
+      ],
+      "mauSac": [
+        "ban đầu chấm nâu nhạt, có đường viền sẫm màu"
+      ],
+      "phanBo": [
+        "xuất hiện tập trung ở ba lá đòng"
+      ]
+    },
+    "soChieuDai": 4,
+    "soChieuNgan": 4,
+    "kyTuDai": 332,
+    "kyTuNgan": 158,
+    "daiTop1": "dom-nau",
+    "daiS1": 0.8753264546394348,
+    "daiGap": 0.0031470656394958496,
+    "nganTop1": "dom-nau",
+    "nganS1": 0.8759005814790726,
+    "nganGap": 0.004514485597610474,
+    "intent": "trieu_chung"
+  },
+  {
+    "label": "unknown",
+    "cau": "Lúa nhà tôi bị ở mạ; đốt thân, vết bệnh cây mạ cao vống hẳn lên so với ruộng xung quanh; thân nhỏ yếu ớt; nếu nhiễm nặng cây lụi và chết trước khi cấy hoặc trước khi trổ, màu thì lá màu vàng gạch cua hoặc xanh nhạt bất thường, cây bệnh mọc rải rác từng cây một, nổi hẳn lên giữa đám mạ hoặc ruộng lúa xung quanh.",
+    "slotDai": {
+      "viTri": [
+        "Mạ; đốt thân"
+      ],
+      "hinhDang": [
+        "cây mạ cao vống hẳn lên so với ruộng xung quanh; thân nhỏ yếu ớt; nếu nhiễm nặng cây lụi và chết trước khi cấy hoặc trước khi trổ"
+      ],
+      "mauSac": [
+        "lá màu vàng gạch cua hoặc xanh nhạt bất thường"
+      ],
+      "phanBo": [
+        "cây bệnh mọc rải rác từng cây một, nổi hẳn lên giữa đám mạ hoặc ruộng lúa xung quanh"
+      ]
+    },
+    "slotNgan": {
+      "viTri": [
+        "thân",
+        "lá"
+      ],
+      "hinhDang": [
+        "đốt thân",
+        "cây cao vống",
+        "thân nhỏ yếu ớt"
+      ],
+      "mauSac": [
+        "vàng gạch cua",
+        "xanh nhạt bất thường"
+      ],
+      "phanBo": [
+        "rải rác từng cây một"
+      ]
+    },
+    "soChieuDai": 4,
+    "soChieuNgan": 4,
+    "kyTuDai": 271,
+    "kyTuNgan": 98,
+    "daiTop1": "bac-la-chay-bia-la",
+    "daiS1": 0.8373411297798157,
+    "daiGap": 0.004011377692222595,
+    "nganTop1": "dao-on-la",
+    "nganS1": 0.8425068259239197,
+    "nganGap": 0.00018209218978881836,
+    "intent": "trieu_chung"
+  },
+  {
+    "label": "dao-on-la",
+    "cau": "Lúa nhà tôi bị ở lá, vết bệnh ban đầu chấm nhỏ; giống mẫn cảm vết to hình thoi dày, màu thì ban đầu xanh hoặc mờ vết dầu; sau chuyển xám nhạt; giống mẫn cảm nâu nhạt có quầng vàng nhạt giữa nâu xám, các vết bệnh xuất hiện rải rác trên giống mẫn cảm, dễ liên kết khi ruộng rậm rạp.",
+    "slotDai": {
+      "viTri": [
+        "Lá"
+      ],
+      "hinhDang": [
+        "ban đầu chấm nhỏ; giống mẫn cảm vết to hình thoi dày"
+      ],
+      "mauSac": [
+        "ban đầu xanh hoặc mờ vết dầu; sau chuyển xám nhạt; giống mẫn cảm nâu nhạt có quầng vàng nhạt giữa nâu xám"
+      ],
+      "phanBo": [
+        "các vết bệnh xuất hiện rải rác trên giống mẫn cảm, dễ liên kết khi ruộng rậm rạp"
+      ]
+    },
+    "slotNgan": {
+      "viTri": [
+        "trên lá"
+      ],
+      "hinhDang": [
+        "ban đầu chấm nhỏ, sau thành hình thoi"
+      ],
+      "mauSac": [
+        "ban đầu xanh hoặc mờ vết dầu, sau chuyển xám nhạt, nâu nhạt có quầng vàng nhạt giữa nâu xám"
+      ],
+      "phanBo": [
+        "xuất hiện rải rác, dễ liên kết khi ruộng rậm rạp"
+      ]
+    },
+    "soChieuDai": 4,
+    "soChieuNgan": 4,
+    "kyTuDai": 239,
+    "kyTuNgan": 183,
+    "daiTop1": "dao-on-la",
+    "daiS1": 0.8821291029453278,
+    "daiGap": 0.017090454697608948,
+    "nganTop1": "dao-on-la",
+    "nganS1": 0.8959144651889801,
+    "nganGap": 0.01728770136833191,
+    "intent": "trieu_chung"
+  },
+  {
+    "label": "dao-on-co-bong",
+    "cau": "Lúa nhà tôi bị ở cổ bông; nhánh gié; hạt vỏ trấu, vết bệnh cổ bông hơi teo thắt lại; nếu xuất hiện sớm bông lúa lép trắng hoàn toàn; nếu xuất hiện muộn khi hạt đã vào chắc thì gãy cổ bông hạt lép lửng; trên nhánh gié hạt lép lửng; trên hạt vết bệnh không định hình, màu thì vết bệnh trên cổ bông màu nâu xám; vết bệnh trên hạt màu nâu xám hoặc nâu đen, có thể hại trên các nhánh gié làm giảm năng suất 20-50%.",
+    "slotDai": {
+      "viTri": [
+        "Cổ bông; nhánh gié; hạt vỏ trấu"
+      ],
+      "hinhDang": [
+        "cổ bông hơi teo thắt lại; nếu xuất hiện sớm bông lúa lép trắng hoàn toàn; nếu xuất hiện muộn khi hạt đã vào chắc thì gãy cổ bông hạt lép lửng; trên nhánh gié hạt lép lửng; trên hạt vết bệnh không định hình"
+      ],
+      "mauSac": [
+        "vết bệnh trên cổ bông màu nâu xám; vết bệnh trên hạt màu nâu xám hoặc nâu đen"
+      ],
+      "phanBo": [
+        "có thể hại trên các nhánh gié làm giảm năng suất 20-50%"
+      ]
+    },
+    "slotNgan": {
+      "viTri": [
+        "ở cổ bông, nhánh gié, hạt vỏ trấu"
+      ],
+      "hinhDang": [
+        "vết bệnh cổ bông hơi teo thắt lại, vết bệnh trên hạt không định hình"
+      ],
+      "mauSac": [
+        "vết bệnh trên cổ bông màu nâu xám, vết bệnh trên hạt màu nâu xám hoặc nâu đen"
+      ]
+    },
+    "soChieuDai": 4,
+    "soChieuNgan": 3,
+    "kyTuDai": 368,
+    "kyTuNgan": 178,
+    "daiTop1": "dao-on-co-bong",
+    "daiS1": 0.8708287924528122,
+    "daiGap": 0.017270490527153015,
+    "nganTop1": "dao-on-co-bong",
+    "nganS1": 0.904219925403595,
+    "nganGap": 0.028804918130238888,
+    "intent": "trieu_chung"
+  },
+  {
+    "label": "bac-la-chay-bia-la",
+    "cau": "Lúa nhà tôi bị ở phát sinh chủ yếu trên phiến lá; đầu tiên ở rìa lá sau lan lên chóp lá; nặng lan khắp phiến lá xuống tận gốc bẹ lá, vết bệnh vết dài; giữa phần lá bệnh và không bệnh nổi lên một đường gợn sóng, màu thì ban đầu như vết thấm nước tạo vết dài màu xanh tái; sau chuyển màu trắng xám, xuất hiện ở rìa lá lan dần vào trong và phát triển lên chóp lá; bệnh nặng lan rộng khắp phiến lá xuống tận gốc bẹ lá.",
+    "slotDai": {
+      "viTri": [
+        "phát sinh chủ yếu trên phiến lá; đầu tiên ở rìa lá sau lan lên chóp lá; nặng lan khắp phiến lá xuống tận gốc bẹ lá"
+      ],
+      "hinhDang": [
+        "vết dài; giữa phần lá bệnh và không bệnh nổi lên một đường gợn sóng"
+      ],
+      "mauSac": [
+        "ban đầu như vết thấm nước tạo vết dài màu xanh tái; sau chuyển màu trắng xám"
+      ],
+      "phanBo": [
+        "xuất hiện ở rìa lá lan dần vào trong và phát triển lên chóp lá; bệnh nặng lan rộng khắp phiến lá xuống tận gốc bẹ lá"
+      ]
+    },
+    "slotNgan": {
+      "viTri": [
+        "phát sinh chủ yếu trên phiến lá, ở rìa lá sau lan lên chóp lá, lan khắp phiến lá xuống tận gốc bẹ lá"
+      ],
+      "hinhDang": [
+        "vết dài, đường gợn sóng"
+      ],
+      "mauSac": [
+        "ban đầu như vết thấm nước tạo vết dài màu xanh tái, sau chuyển màu trắng xám"
+      ]
+    },
+    "soChieuDai": 4,
+    "soChieuNgan": 3,
+    "kyTuDai": 373,
+    "kyTuNgan": 199,
+    "daiTop1": "bac-la-chay-bia-la",
+    "daiS1": 0.893595889210701,
+    "daiGap": 0.021496787667274475,
+    "nganTop1": "bac-la-chay-bia-la",
+    "nganS1": 0.8844336867332458,
+    "nganGap": 0.009573241074880001,
+    "intent": "trieu_chung"
+  },
+  {
+    "label": "lem-lep-hat",
+    "cau": "Lúa nhà tôi bị ở vỏ trấu; hạt lúa bên trong hạt, vết bệnh lem lép vàng hạt bên trong lép hạt nhẹ nhánh gié không cong xuống khi vào chắc kiểu bắn máy bay; lem lép đen ban đầu chấm nhỏ sau bao phủ một phần hoặc toàn bộ vỏ trấu hạt lửng biến màu nặng hơn lép hoàn toàn, màu thì vỏ trấu sậm màu từ nâu đến đen hoặc không biến màu; lem lép vàng nhìn ngoài tưởng không bệnh; lem lép đen ban đầu chấm nhỏ nâu hoặc đen sau bao phủ một phần hoặc toàn bộ vỏ trấu hạt biến màu; lem lép xanh hạt lép màu xanh khi mới trổ; lem lép trắng hạt lép màu trắng khi mới trổ, có thể phân bố đều trên ruộng hoặc từng chòm.",
+    "slotDai": {
+      "viTri": [
+        "vỏ trấu; hạt lúa bên trong hạt"
+      ],
+      "hinhDang": [
+        "lem lép vàng hạt bên trong lép hạt nhẹ nhánh gié không cong xuống khi vào chắc kiểu bắn máy bay; lem lép đen ban đầu chấm nhỏ sau bao phủ một phần hoặc toàn bộ vỏ trấu hạt lửng biến màu nặng hơn lép hoàn toàn"
+      ],
+      "mauSac": [
+        "vỏ trấu sậm màu từ nâu đến đen hoặc không biến màu; lem lép vàng nhìn ngoài tưởng không bệnh; lem lép đen ban đầu chấm nhỏ nâu hoặc đen sau bao phủ một phần hoặc toàn bộ vỏ trấu hạt biến màu; lem lép xanh hạt lép màu xanh khi mới trổ; lem lép trắng hạt lép màu trắng khi mới trổ"
+      ],
+      "phanBo": [
+        "có thể phân bố đều trên ruộng hoặc từng chòm"
+      ]
+    },
+    "slotNgan": {
+      "viTri": [
+        "vỏ trấu, trên hạt lúa, trên nhánh gié"
+      ],
+      "hinhDang": [
+        "chấm nhỏ sau bao phủ một phần hoặc toàn bộ vỏ trấu"
+      ],
+      "mauSac": [
+        "vàng, đen, nâu, xanh, trắng"
+      ],
+      "phanBo": [
+        "đều trên ruộng hoặc từng chòm"
+      ]
+    },
+    "soChieuDai": 4,
+    "soChieuNgan": 4,
+    "kyTuDai": 560,
+    "kyTuNgan": 143,
+    "daiTop1": "lem-lep-hat",
+    "daiS1": 0.8728840351104736,
+    "daiGap": 0.02804487943649292,
+    "nganTop1": "dom-nau",
+    "nganS1": 0.8601322025060654,
+    "nganGap": 0.0012630224227905273,
+    "intent": "trieu_chung"
+  },
+  {
+    "label": "dom-nau",
+    "cau": "Lúa nhà tôi bị ở lá; bẹ lá, vết bệnh vết bệnh nhỏ hẹp; phát triển song song với gân lá; kích thước dài 2-10mm rộng 1-1.5mm, màu thì vết bệnh màu nâu nhạt đến nâu sẫm; tâm vết bệnh màu đỏ nâu đậm hơn xung quanh, vết bệnh phân bố rải rác trên lá, bẹ lá, đôi khi cả bông lúa.",
+    "slotDai": {
+      "viTri": [
+        "Lá; bẹ lá"
+      ],
+      "hinhDang": [
+        "vết bệnh nhỏ hẹp; phát triển song song với gân lá; kích thước dài 2-10mm rộng 1-1.5mm"
+      ],
+      "mauSac": [
+        "vết bệnh màu nâu nhạt đến nâu sẫm; tâm vết bệnh màu đỏ nâu đậm hơn xung quanh"
+      ],
+      "phanBo": [
+        "vết bệnh phân bố rải rác trên lá, bẹ lá, đôi khi cả bông lúa"
+      ]
+    },
+    "slotNgan": {
+      "viTri": [
+        "trên lá, bẹ lá và bông lúa"
+      ],
+      "hinhDang": [
+        "vết bệnh nhỏ hẹp, phát triển song song với gân lá, kích thước dài 2-10mm rộng 1-1.5mm"
+      ],
+      "mauSac": [
+        "màu nâu nhạt đến nâu sẫm, tâm vết bệnh màu đỏ nâu đậm hơn xung quanh"
+      ],
+      "phanBo": [
+        "rải rác trên lá, bẹ lá, đôi khi cả bông lúa"
+      ]
+    },
+    "soChieuDai": 4,
+    "soChieuNgan": 4,
+    "kyTuDai": 231,
+    "kyTuNgan": 222,
+    "daiTop1": "dom-nau",
+    "daiS1": 0.8638951182365417,
+    "daiGap": 0.008712634444236755,
+    "nganTop1": "dom-nau",
+    "nganS1": 0.8828471451997757,
+    "nganGap": 0.009882956743240356,
+    "intent": "trieu_chung"
+  },
+  {
+    "label": "unknown",
+    "cau": "Lúa nhà tôi bị ở rễ; gốc thân; đốt thân, vết bệnh hệ rễ kém phát triển, ngắn và yếu; cây bù lại bằng cách vươn cao bất thường; số nhánh trên bụi giảm rõ rệt, màu thì lá nhạt màu hơn cây khỏe, đôi khi hơi vàng, không có ranh giới vết bệnh như đốm lá, biểu hiện toàn thân qua hình thái sinh trưởng bất thường của từng cây riêng lẻ.",
+    "slotDai": {
+      "viTri": [
+        "Rễ; gốc thân; đốt thân"
+      ],
+      "hinhDang": [
+        "hệ rễ kém phát triển, ngắn và yếu; cây bù lại bằng cách vươn cao bất thường; số nhánh trên bụi giảm rõ rệt"
+      ],
+      "mauSac": [
+        "lá nhạt màu hơn cây khỏe, đôi khi hơi vàng"
+      ],
+      "phanBo": [
+        "không có ranh giới vết bệnh như đốm lá, biểu hiện toàn thân qua hình thái sinh trưởng bất thường của từng cây riêng lẻ"
+      ]
+    },
+    "slotNgan": {
+      "viTri": [
+        "rễ",
+        "gốc thân",
+        "đốt thân"
+      ],
+      "hinhDang": [
+        "hệ rễ kém phát triển, ngắn và yếu"
+      ],
+      "mauSac": [
+        "lá nhạt màu hơn cây khỏe, đôi khi hơi vàng"
+      ]
+    },
+    "soChieuDai": 4,
+    "soChieuNgan": 3,
+    "kyTuDai": 288,
+    "kyTuNgan": 95,
+    "daiTop1": "bac-la-chay-bia-la",
+    "daiS1": 0.8420037776231766,
+    "daiGap": 0.007631927728652954,
+    "nganTop1": "bac-la-chay-bia-la",
+    "nganS1": 0.8295644521713257,
+    "nganGap": 0.0012584328651428223,
+    "intent": "trieu_chung"
+  }
+]

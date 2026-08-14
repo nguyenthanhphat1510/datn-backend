@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { ConfigService } from '@nestjs/config';
+import { AxiosError } from 'axios';
 import { firstValueFrom } from 'rxjs';
 
 // Một gợi ý địa chỉ trả về cho client (khớp shape gogoduk /v1/suggest).
@@ -37,6 +38,52 @@ export class AddressSuggestService {
   ) {}
 
   /**
+   * Mô tả một biến env đủ để soi cấu hình sai mà không in nguyên giá trị secret
+   * ra log (log Vercel ai đọc được là lấy được key).
+   * Bắt được: thiếu biến, rỗng, paste dư khoảng trắng/xuống dòng, nhầm key khác.
+   */
+  private describeEnv(name: string, value: string | undefined): string {
+    if (value === undefined) return `${name}=<undefined>`;
+    if (value === '') return `${name}=<rỗng>`;
+
+    const trimmed = value.trim();
+    const flags: string[] = [`len=${value.length}`];
+    if (trimmed.length !== value.length) {
+      flags.push(`CÓ khoảng trắng thừa (len sau trim=${trimmed.length})`);
+    }
+    if (/[\r\n]/.test(value)) flags.push('CÓ xuống dòng');
+
+    // Chỉ lộ 4 ký tự đầu/cuối, đủ để đối chiếu với key ở local.
+    const masked =
+      trimmed.length <= 8
+        ? '****'
+        : `${trimmed.slice(0, 4)}...${trimmed.slice(-4)}`;
+    return `${name}=${masked} (${flags.join(', ')})`;
+  }
+
+  /**
+   * Gộp status + body upstream vào log. gogoduk thường nói rõ lý do 403 trong
+   * body (sai key / thiếu scope / hết quota) — thiếu cái này thì không phân biệt
+   * được các trường hợp đó.
+   */
+  private describeError(err: unknown): string {
+    const axiosErr = err as AxiosError;
+    if (axiosErr?.isAxiosError) {
+      const status = axiosErr.response?.status ?? '<không có response>';
+      const body = axiosErr.response?.data;
+      const bodyText =
+        body === undefined
+          ? '<rỗng>'
+          : typeof body === 'string'
+            ? body.slice(0, 500)
+            : JSON.stringify(body).slice(0, 500);
+      const url = axiosErr.config?.url ?? '<không rõ url>';
+      return `status=${status} url=${url} code=${axiosErr.code ?? '-'} body=${bodyText}`;
+    }
+    return err instanceof Error ? err.message : String(err);
+  }
+
+  /**
    * Proxy gọi gogoduk /v1/suggest — giữ API key ở server, không lộ ra client.
    * Lỗi/giới hạn upstream → trả mảng rỗng để không làm vỡ form phía frontend.
    */
@@ -50,7 +97,11 @@ export class AddressSuggestService {
     const apiKey = this.configService.get<string>('GOGODUK_API_KEY');
 
     if (!baseUrl || !apiKey) {
-      this.logger.warn('Thiếu GOGODUK_API_URL hoặc GOGODUK_API_KEY trong .env');
+      this.logger.warn(
+        `Thiếu GOGODUK_API_URL hoặc GOGODUK_API_KEY trong .env — ` +
+          `${this.describeEnv('GOGODUK_API_URL', baseUrl)} | ` +
+          `${this.describeEnv('GOGODUK_API_KEY', apiKey)}`,
+      );
       return { predictions: [] };
     }
 
@@ -65,7 +116,9 @@ export class AddressSuggestService {
       return { predictions: res.data?.predictions ?? [] };
     } catch (err) {
       this.logger.error(
-        `Gọi gogoduk thất bại: ${err instanceof Error ? err.message : err}`,
+        `Gọi gogoduk suggest thất bại: ${this.describeError(err)} | ` +
+          `${this.describeEnv('GOGODUK_API_URL', baseUrl)} | ` +
+          `${this.describeEnv('GOGODUK_API_KEY', apiKey)}`,
       );
       return { predictions: [] };
     }
@@ -86,7 +139,11 @@ export class AddressSuggestService {
     const apiKey = this.configService.get<string>('GOGODUK_API_KEY');
 
     if (!baseUrl || !apiKey) {
-      this.logger.warn('Thiếu GOGODUK_API_URL hoặc GOGODUK_API_KEY trong .env');
+      this.logger.warn(
+        `Thiếu GOGODUK_API_URL hoặc GOGODUK_API_KEY trong .env — ` +
+          `${this.describeEnv('GOGODUK_API_URL', baseUrl)} | ` +
+          `${this.describeEnv('GOGODUK_API_KEY', apiKey)}`,
+      );
       return null;
     }
 
@@ -103,7 +160,9 @@ export class AddressSuggestService {
       return res.data?.result ?? null;
     } catch (err) {
       this.logger.error(
-        `Gọi gogoduk resolve thất bại: ${err instanceof Error ? err.message : err}`,
+        `Gọi gogoduk resolve thất bại: ${this.describeError(err)} | ` +
+          `${this.describeEnv('GOGODUK_API_URL', baseUrl)} | ` +
+          `${this.describeEnv('GOGODUK_API_KEY', apiKey)}`,
       );
       return null;
     }
